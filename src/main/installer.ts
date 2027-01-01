@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createWriteStream, mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { mkdtemp, rename, rm, statfs, writeFile } from 'node:fs/promises'
+import { createWriteStream, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtemp, rename, rm, statfs } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable, type Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -156,7 +156,8 @@ export function createInstaller({ folder, onChange, onInstalled, load = fetch }:
       await rm(target, { recursive: true, force: true })
       await rename(partial, target)
       installed[provider] = release.version
-      await writeFile(list, JSON.stringify(installed))
+      // At once, as the other program may be done at the same moment.
+      writeFileSync(list, JSON.stringify(installed))
     } catch (error) {
       // It may still be writing into the folder.
       await archive?.end.catch(() => {})
