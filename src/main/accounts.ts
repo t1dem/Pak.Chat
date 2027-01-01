@@ -35,13 +35,19 @@ const codexModels = z.object({
   })),
 })
 
+/** With API billing, Claude Code calls a model just Opus. Its full id, such as claude-opus-5-6, still has the version. */
+function claudeName(name: string, id = '') {
+  const [, major, minor] = /^claude-[a-z]+-(\d+)(?:-(\d{1,2}))?(?!\d)/.exec(id) ?? []
+  return /\d/.test(name) || !major ? name : `${name} ${minor ? `${major}.${minor}` : major}`
+}
+
 export function readClaudeModels(answer: unknown): ModelInfo[] {
   const list = claudeModels.safeParse(answer).data?.models ?? []
   const defaultModel = list.find((model) => model.value === 'default')?.resolvedModel
   return list.filter((model) => model.value !== 'default').map((model) => {
     const efforts = chatEfforts.filter((effort) => model.supportedEffortLevels?.includes(effort))
     return {
-      provider: 'claude', id: model.value, name: model.displayName, efforts,
+      provider: 'claude', id: model.value, name: claudeName(model.displayName, model.resolvedModel), efforts,
       defaultEffort: efforts.includes('medium') ? 'medium' : efforts[0],
       isDefault: defaultModel !== undefined && model.resolvedModel === defaultModel,
       isOlder: model.overflow ?? false,
