@@ -45,7 +45,7 @@ export const useStore = create<State>(() => ({
   isListOpen: false,
   settingsPage: 'accounts',
   settings: {
-    profiles: [], currentProfile: '', removedProfiles: [], followUp: 'steer', sendWith: 'return', readsOtherChats: true, dictationLanguage: 'auto', theme: 'system', zoom: 1, sidebarWidth: 240, sidebarOpen: true, foldedSections: [], chatFilter: everyChat, favorites: [],
+    profiles: [], currentProfile: '', removedProfiles: [], followUp: 'steer', sendWith: 'return', readsOtherChats: true, dictationLanguage: 'auto', theme: 'system', isStreaming: false, zoom: 1, sidebarWidth: 240, sidebarOpen: true, foldedSections: [], chatFilter: everyChat, favorites: [],
   },
   chats: [],
   accounts: {

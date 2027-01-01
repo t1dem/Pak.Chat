@@ -183,6 +183,8 @@ export const settingsSchema = z.object({
   dictationLanguage: z.string().default('auto'),
   dictatedLast: z.string().optional(),
   theme: z.enum(['system', 'light', 'dark']).default('system'),
+  /** Hides the titles of chats and the names of profiles, for a stream or a shared screen. */
+  isStreaming: z.boolean().default(false),
   zoom: z.number().min(0.7).max(2.5).default(1),
   sidebarWidth: z.number().min(190).max(360).default(240),
   sidebarOpen: z.boolean().default(true),
@@ -193,7 +195,7 @@ export const settingsSchema = z.object({
   window: z.object({ x: z.number().optional(), y: z.number().optional(), width: z.number(), height: z.number() }).optional(),
 })
 export type Settings = z.infer<typeof settingsSchema>
-export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
+export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'isStreaming' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
 
 export type Workspace = {
   settings: Settings

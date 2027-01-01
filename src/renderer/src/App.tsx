@@ -1,7 +1,7 @@
 import { Tooltip } from '@base-ui/react/tooltip'
 import { providers } from '@shared/types'
 import { PanelLeft, SquarePen } from 'lucide-react'
-import { type DragEvent, useState } from 'react'
+import { type DragEvent, useLayoutEffect, useState } from 'react'
 import { AccountRow } from './Accounts'
 import { attach } from './Composer'
 import { Conversation } from './Conversation'
@@ -17,10 +17,14 @@ export function App() {
   const isOpen = useStore(isSidebarOpen)
   const isNarrow = useStore((state) => state.isNarrow)
   const zoom = useStore((state) => state.settings.zoom)
+  const isStreaming = useStore((state) => state.settings.isStreaming)
   const title = useStore((state) => state.chats.find((chat) => chat.id === state.chatId)?.title)
   const chatId = useStore((state) => state.chatId)
   const isNew = chatId === undefined
   const isSignedOut = useStore(needsSignIn)
+
+  // On the whole page, because menus and dialogs stand outside of the app's own element.
+  useLayoutEffect(() => void document.documentElement.toggleAttribute('data-streaming', isStreaming), [isStreaming])
 
   if (!isLoaded) return
   return (
@@ -37,7 +41,7 @@ export function App() {
         {isOpen && <Sidebar />}
         <DropArea>
           <header className="edge absolute inset-x-0 top-0 z-2 flex h-15 items-center pb-2" style={{ paddingLeft: isOpen && !isNarrow ? 24 : 84 / zoom + 76, paddingRight: 24 }}>
-            <h1 className="fade-end min-w-0 flex-1 font-medium">{title}</h1>
+            <h1 className="private fade-end min-w-0 flex-1 font-medium">{title}</h1>
           </header>
           {isSignedOut && isNew ? <SignIn /> : <Conversation key={chatId} />}
           <Toast />

@@ -20,7 +20,7 @@ export function Profiles() {
     <>
       <Group>
         {profiles.map((profile) => profile.id === edited ? editor(profile) : (
-          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} />{profile.name}</span>}>
+          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} /><span className="private">{profile.name}</span></span>}>
             <div className="flex items-center gap-1.5">
               {profile.id === currentProfile
                 ? <span className="px-3 text-muted">Current</span>
@@ -39,6 +39,7 @@ export function Profiles() {
 export function Appearance() {
   const theme = useStore((state) => state.settings.theme)
   const zoom = useStore((state) => state.settings.zoom)
+  const isStreaming = useStore((state) => state.settings.isStreaming)
   return (
     <Group>
       <Row name="Theme">
@@ -54,6 +55,9 @@ export function Appearance() {
           <output className="w-11 text-center tabular-nums">{Math.round(zoom * 100)}%</output>
           <IconButton icon={Plus} label="Larger" disabled={zoom >= 2.5} onClick={() => changeZoom(zoom + 0.1)} />
         </div>
+      </Row>
+      <Row name="Streamer mode" text="Hides chat titles and profile names. Emails are always hidden until you click them.">
+        <Toggle label="Streamer mode" isOn={isStreaming} onChange={(isStreaming) => api.updatePreferences({ isStreaming })} />
       </Row>
     </Group>
   )
@@ -127,7 +131,7 @@ export function Archive() {
         <div key={chat.id} className="flex h-10 items-center gap-0.5 pr-2">
           <button
             type="button"
-            className="h-full min-w-0 flex-1 truncate rounded-xl px-3.5 text-left focus-visible:-outline-offset-2"
+            className="private h-full min-w-0 flex-1 truncate rounded-xl px-3.5 text-left focus-visible:-outline-offset-2"
             onClick={() => {
               useStore.setState({ dialog: undefined })
               void openChat(chat.id)
