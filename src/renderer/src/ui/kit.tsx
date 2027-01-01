@@ -208,13 +208,13 @@ export function Modal({ isOpen, onClose, label, className, children, top, finalF
 export function Confirm({ isOpen, onClose, title, text, action, onConfirm }: {
   isOpen: boolean
   onClose: () => void
-  title: string
+  title: ReactNode
   text: string
   action: string
   onConfirm: () => void
 }) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} label={title} className="w-80 p-5">
+    <Modal isOpen={isOpen} onClose={onClose} label={action} className="w-80 p-5">
       <h2 className="text-[15px] font-semibold">{title}</h2>
       <p className="mt-1.5 text-muted">{text}</p>
       <div className="mt-5 flex justify-end gap-2">

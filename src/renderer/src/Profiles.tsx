@@ -15,6 +15,7 @@ const arrowWidth = 16
 export function ProfileBar({ children }: { children: ReactNode }) {
   const profiles = useStore((state) => state.settings.profiles)
   const currentId = useStore((state) => state.settings.currentProfile)
+  const isStreaming = useStore((state) => state.settings.isStreaming)
   const [isOpen, setOpen] = useState(false)
   const [edited, setEdited] = useState<'new' | Profile['id']>('new')
   const [width, setWidth] = useState(0)
@@ -67,7 +68,7 @@ export function ProfileBar({ children }: { children: ReactNode }) {
                 <IconButton
                   key={profile.id}
                   icon={<ProfileIcon name={profile.icon} />}
-                  label={profile.name}
+                  label={isStreaming ? 'Profile' : profile.name}
                   aria-current={profile.id === currentId || undefined}
                   tabIndex={index < first || index >= first + count ? -1 : undefined}
                   className="focus-visible:-outline-offset-2 aria-[current]:bg-press! aria-[current]:text-text!"

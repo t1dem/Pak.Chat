@@ -155,6 +155,11 @@ aside::view-transition-new(chats) { animation: chats-in 180ms 70ms ease-out both
   scroll-padding-block: var(--fog-size, 32px);
 }
 
+/* What a stream must not show. Dots stand in for the letters, because blurred ones can be worked out. */
+@utility private {
+  :root[data-streaming] & { -webkit-text-security: disc; }
+}
+
 /* Messages away from the screen keep their size but are not drawn. */
 @utility offscreen {
   content-visibility: auto;

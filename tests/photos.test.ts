@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { linkPhotos } from '../src/main/chat/photos'
 import { isPublicAddress } from '../src/main/web'
-import { hideUnfinished, readPhotoTitle, splitBlocks } from '../src/renderer/src/text'
+import { hideUnfinished, photoKey, readPhotoTitle, splitBlocks } from '../src/renderer/src/text'
 
 describe('photos', () => {
   it('puts addresses in place of known names only', () => {
     const photos = { a1b2c3: 'https://x.org/1.jpg' }
     expect(linkPhotos('![A](photo:a1b2c3 "left") ![B](photo:zzzzzz)', photos)).toBe('![A](https://x.org/1.jpg "left") ![B](photo:zzzzzz)')
     expect(linkPhotos('![A](photo:a1b2', photos)).toBe('![A](photo:a1b2')
+  })
+
+  it('knows a found photo by the address that Markdown makes of it', () => {
+    expect(photoKey('https://x.org/a%20b%5B1%5D.jpg?c=%7C&d=5%25')).toBe(photoKey('https://x.org/a b[1].jpg?c=|&d=5%'))
+    expect(photoKey('https://x.org/1.jpg')).not.toBe(photoKey('https://x.org/1.jpg?said=secret'))
   })
 
   it('joins photos of one gallery and keeps different placements apart', () => {

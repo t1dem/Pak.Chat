@@ -1,7 +1,10 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
-vi.mock('../src/main/agents/tool', () => ({ isInstalled: () => true }))
-vi.mock('../src/main/agents/claude', () => ({}))
+const claudeStatus = vi.hoisted(() => ({ loggedIn: true, authMethod: '', subscriptionType: null as string | null }))
+const askClaude = vi.hoisted(() => vi.fn(async (_: unknown, request: string) =>
+  (request === 'get_usage' ? { rate_limits: { five_hour: { utilization: 20 } } } : { models: [] })))
+vi.mock('../src/main/agents/tool', () => ({ isInstalled: () => true, runTool: async () => JSON.stringify(claudeStatus), parseLine: JSON.parse }))
+vi.mock('../src/main/agents/claude', () => ({ askClaude }))
 
 const { createAccounts } = await import('../src/main/accounts')
 
@@ -56,4 +59,18 @@ test('the limits go with the account', async () => {
   await accounts.signOut('chatgpt')
   expect(accounts.all.chatgpt.limits).toBeUndefined()
   expect(start().all.chatgpt.limits).toBeUndefined()
+})
+
+test('an account that pays for what it uses is signed in and is not asked for limits', async () => {
+  const accounts = start()
+  Object.assign(claudeStatus, { authMethod: 'api_key' })
+  await accounts.refresh('claude')
+  await accounts.refreshLimits('claude')
+  expect(accounts.all.claude.status).toMatchObject({ state: 'signedIn', isMetered: true })
+  expect(askClaude).not.toHaveBeenCalledWith(expect.anything(), 'get_usage')
+
+  Object.assign(claudeStatus, { authMethod: 'claude.ai', subscriptionType: 'max' })
+  await accounts.refresh('claude')
+  expect(accounts.all.claude.status).toMatchObject({ plan: 'max', isMetered: false })
+  await vi.waitFor(() => expect(accounts.all.claude.limits).toMatchObject([{ usedPercent: 20 }]))
 })

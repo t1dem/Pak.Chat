@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Arrangement, AppEvent, Draft, FileRef, ModelChoice, NewFile, Preferences, Profile, Provider, Versions, Workspace } from '@shared/types'
+import type { Arrangement, AppEvent, ClaudeSignIn, Draft, FileRef, ModelChoice, NewFile, Preferences, Profile, Provider, Versions, Workspace } from '@shared/types'
 import type { PhotoBrowser } from './chat/photos'
 import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
@@ -114,7 +114,7 @@ export function createApp(options: Options) {
     },
 
     // Accounts
-    signIn: (provider: Provider) => workspace().accounts.signIn(provider),
+    signIn: (provider: Provider, method?: ClaudeSignIn) => workspace().accounts.signIn(provider, method),
     cancelSignIn: (provider: Provider) => workspace().accounts.cancelSignIn(provider),
     openSignInPage: (provider: Provider) => workspace().accounts.openSignInPage(provider),
     signOut: (provider: Provider) => workspace().accounts.signOut(provider),

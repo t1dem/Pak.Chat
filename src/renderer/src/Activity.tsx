@@ -132,10 +132,10 @@ function StepRow({ step, isLive }: { step: Step; isLive: boolean }) {
 /** A chat the model read. Its name leads to it. */
 function OtherChat({ id, state }: { id: string; state: 'running' | 'done' | 'failed' }) {
   const title = useStore((store) => store.chats.find((chat) => chat.id === id)?.title)
-  if (state === 'running') return <Row icon={MessagesSquare} isLive>{`Reading ${title ?? 'another chat'}`}</Row>
-  if (state === 'failed') return <Row icon={CircleAlert} isWarning>Couldn’t read <Name>{title ?? 'another chat'}</Name></Row>
+  if (state === 'running') return <Row icon={MessagesSquare} isLive>Reading {title ? <span className="private">{title}</span> : 'another chat'}</Row>
+  if (state === 'failed') return <Row icon={CircleAlert} isWarning>Couldn’t read <Name>{title ? <span className="private">{title}</span> : 'another chat'}</Name></Row>
   if (!title) return <Row icon={MessagesSquare}>Read a deleted chat</Row>
-  return <Row icon={MessagesSquare}>Read <button type="button" className="text-text hover:underline" onClick={() => openChat(id)}>{title}</button></Row>
+  return <Row icon={MessagesSquare}>Read <button type="button" className="private text-text hover:underline" onClick={() => openChat(id)}>{title}</button></Row>
 }
 
 /** Describes all steps in one line, such as "Searched the web, read 2 pages". */

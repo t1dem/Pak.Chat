@@ -3,6 +3,7 @@
   "productName": "AIChat",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "A desktop chat where Claude and ChatGPT answer on your own subscriptions",
   "type": "module",
   "main": "./out/main/index.js",

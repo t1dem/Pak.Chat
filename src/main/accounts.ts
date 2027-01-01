@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  modelSchema, toolNames, type Account, type Accounts, type ModelChoice, type ModelInfo, type Provider, type UsageLimit, usageLimitSchema,
+  modelSchema, toolNames, type Account, type Accounts, type ClaudeSignIn, type ModelChoice, type ModelInfo, type Provider, type UsageLimit, usageLimitSchema,
 } from '@shared/types'
 import { z } from 'zod'
 import { askClaude } from './agents/claude'
@@ -147,6 +147,8 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
 
   /** How much of the subscription is used up. The answer takes a while, so the last one is kept and shown until then. */
   const refreshLimits = async (provider: Provider) => {
+    const { status } = accounts[provider]
+    if (status.state !== 'signedIn' || status.isMetered) return
     const limits = await readLimits[provider]().catch(() => [])
     if (accounts[provider].status.state === 'signedIn') update(provider, { limits })
   }
@@ -154,9 +156,11 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
   const check: Record<Provider, () => Promise<void>> = {
     async claude() {
       const status = claudeStatus.parse(parseLine(await runTool('claude', ['auth', 'status', '--json'], folders)))
-      if (!status.loggedIn || status.authMethod !== 'claude.ai') return update('claude', { status: { state: 'signedOut' } })
+      if (!status.loggedIn) return update('claude', { status: { state: 'signedOut' } })
+      const isMetered = status.authMethod !== 'claude.ai'
       update('claude', {
-        status: { state: 'signedIn', email: status.email ?? undefined, plan: status.subscriptionType ?? undefined }, error: undefined,
+        status: { state: 'signedIn', email: status.email ?? undefined, plan: isMetered ? undefined : status.subscriptionType ?? undefined, isMetered },
+        error: undefined,
       })
       void refreshLimits('claude')
       const models = readClaudeModels(await askClaude(folders, 'initialize'))
@@ -191,17 +195,17 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
     openPage(page)
   }
 
-  const signInWith: Record<Provider, (signal: AbortSignal) => Promise<void>> = {
+  const signInWith: Record<Provider, (signal: AbortSignal, method: ClaudeSignIn) => Promise<void>> = {
     /**
      * `claude auth login` opens the page itself, but only once. A stand-in browser records the
      * address instead, so the app can open it again if the user closes the tab.
      */
-    async claude(signal) {
+    async claude(signal, method) {
       const folder = await mkdtemp(join(tmpdir(), 'aichat-'))
       try {
         const browser = await platform.standInBrowser(folder)
         await new Promise<void>((resolve) => {
-          const tool = new Tool('claude', ['auth', 'login', '--claudeai'], folders, {
+          const tool = new Tool('claude', ['auth', 'login', `--${method}`], folders, {
             line: () => {},
             end() {
               clearInterval(waiting)
@@ -245,13 +249,14 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
     refreshLimits,
     onSignInEnd: () => signInEnd?.(),
 
-    async signIn(provider: Provider) {
+    /** Only Claude has more than one way in. */
+    async signIn(provider: Provider, method: ClaudeSignIn = 'claudeai') {
       if (accounts[provider].status.state === 'signingIn') return
       const controller = new AbortController()
       cancel[provider] = () => controller.abort()
       update(provider, { status: { state: 'signingIn' }, error: undefined })
       try {
-        await signInWith[provider](controller.signal)
+        await signInWith[provider](controller.signal, method)
       } catch {}
       update(provider, { status: { state: 'checking' } })
       await refresh(provider)

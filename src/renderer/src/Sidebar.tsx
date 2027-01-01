@@ -140,7 +140,7 @@ export function Sidebar() {
           style={drag.box}
         >
           <ChatMarks chat={drag.chat} isPinned={drag.place.section === 'pinned'} />
-          <span className="fade-end flex-1">{drag.chat.title}</span>
+          <span className="private fade-end flex-1">{drag.chat.title}</span>
         </div>
       )}
       <DeleteChat chat={deleted} isOpen={isAsking} onClose={() => setAsking(false)} />
@@ -243,7 +243,7 @@ const ChatRow = memo(function ChatRow({ chat, isOpen, isRenaming, isDragged, onG
           onDoubleClick={() => onRename(chat.id)}
         >
           {icons}
-          <span className={cx('fade-end min-w-0 flex-1', chat.unread && 'font-semibold')}>{chat.title}</span>
+          <span className={cx('private fade-end min-w-0 flex-1', chat.unread && 'font-semibold')}>{chat.title}</span>
         </button>
         <span className="mr-2.5 grid shrink-0 place-items-center group-hover/chat:hidden group-has-data-popup-open/chat:hidden">
           {chat.running

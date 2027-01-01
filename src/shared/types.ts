@@ -108,7 +108,14 @@ export type Arrangement = { pinned: string[]; others?: string[] }
 
 export type Queue = { items: QueuedMessage[]; held: boolean }
 
-export type ChatView = { id: string; choice?: ModelChoice; messages: Message[]; queue: Queue }
+export type ChatView = {
+  id: string
+  choice?: ModelChoice
+  messages: Message[]
+  queue: Queue
+  /** Addresses of the photos that the app has found itself for this chat. */
+  photos: string[]
+}
 
 export const commentSchema = z.object({
   id: z.string(),
@@ -134,7 +141,11 @@ export type AccountStatus =
   | { state: 'checking' | 'notInstalled' | 'signedOut' }
   /** The page is missing until the provider's program hands it over. */
   | { state: 'signingIn'; page?: string }
-  | { state: 'signedIn'; email?: string; plan?: string }
+  /** A metered account pays for what it uses, so it has neither a plan nor limits. */
+  | { state: 'signedIn'; email?: string; plan?: string; isMetered?: boolean }
+
+/** The ways into an account that Claude Code has, by the names of its options. */
+export type ClaudeSignIn = 'claudeai' | 'console' | 'sso'
 
 export const usageLimitSchema = z.object({ label: z.string(), usedPercent: z.number(), resetsAt: z.number().optional() })
 export type UsageLimit = z.infer<typeof usageLimitSchema>
@@ -179,6 +190,8 @@ export const settingsSchema = z.object({
   dictationLanguage: z.string().default('auto'),
   dictatedLast: z.string().optional(),
   theme: z.enum(['system', 'light', 'dark']).default('system'),
+  /** Hides the titles of chats and the names of profiles, for a stream or a shared screen. */
+  isStreaming: z.boolean().default(false),
   zoom: z.number().min(0.7).max(2.5).default(1),
   sidebarWidth: z.number().min(190).max(360).default(240),
   sidebarOpen: z.boolean().default(true),
@@ -189,7 +202,7 @@ export const settingsSchema = z.object({
   window: z.object({ x: z.number().optional(), y: z.number().optional(), width: z.number(), height: z.number() }).optional(),
 })
 export type Settings = z.infer<typeof settingsSchema>
-export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
+export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'isStreaming' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
 
 export type Workspace = {
   settings: Settings
@@ -239,6 +252,7 @@ export type AppEvent =
   | { type: 'view'; view: ChatView }
   | { type: 'message'; chatId: string; message: Message }
   | { type: 'queue'; chatId: string; queue: Queue }
+  | { type: 'photos'; chatId: string; photos: string[] }
   | { type: 'accounts'; accounts: Accounts }
   | { type: 'settings'; settings: Settings }
   | { type: 'speech'; speech: SpeechStates }
