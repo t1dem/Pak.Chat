@@ -1,12 +1,53 @@
-import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
-import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, ExternalLink, Image, X } from 'lucide-react'
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react'
 import { photoAddress } from './api'
+import { domain } from './Sources'
+import { useStore } from './store'
+import { photoKey } from './text'
 import { cx, IconButton, Modal } from './ui/kit'
 
 type PhotoInfo = { url: string; alt: string; caption: string }
 
+/**
+ * Loading a picture tells its site whatever stands in the address, and a web page can talk a model into writing
+ * there what the user has said. So only the photos that the app has found itself load on their own.
+ */
+function useIsShown() {
+  const found = useStore((state) => state.view?.photos)
+  const asked = useStore((state) => state.shownPhotos)
+  const keys = useMemo(() => new Set([...(found ?? []), ...asked].map(photoKey)), [found, asked])
+  return (url: string) => keys.has(photoKey(url))
+}
+
+function ShowPhotos({ urls }: { urls: string[] }) {
+  const sites = [...new Set(urls.map(domain))].join(', ')
+  return (
+    <button
+      type="button"
+      data-skip
+      title={urls.join('\n')}
+      className="my-1 inline-flex h-8 max-w-full items-center gap-2 rounded-lg bg-hover px-2.5 align-middle text-[13px] select-none hover:bg-press"
+      onClick={(event) => {
+        // The picture can be a link, which this click is not about.
+        event.preventDefault()
+        useStore.setState(({ shownPhotos }) => ({ shownPhotos: [...shownPhotos, ...urls] }))
+      }}
+    >
+      <Image size={15} strokeWidth={1.8} className="shrink-0 text-muted" />
+      <span className="truncate">Show {urls.length === 1 ? 'picture' : `${urls.length} pictures`} from {sites}</span>
+    </button>
+  )
+}
+
+/** A picture in the middle of a text. */
+export function TextPhoto({ url, alt }: { url: string; alt: string }) {
+  const isShown = useIsShown()
+  if (!URL.canParse(url)) return
+  return isShown(url) ? <Photo url={url} alt={alt} className="inline-block max-h-80 rounded-[10px]" /> : <ShowPhotos urls={[url]} />
+}
+
 /** Shows a picture from any site. One that can't be opened at all disappears. */
-export function Photo({ url, alt, onMissing, className, ...props }: { url: string; alt: string; onMissing?: () => void } & Omit<ComponentProps<'img'>, 'src'>) {
+function Photo({ url, alt, onMissing, className, ...props }: { url: string; alt: string; onMissing?: () => void } & Omit<ComponentProps<'img'>, 'src'>) {
   const [attempt, setAttempt] = useState(0)
   if (attempt > 1) return
   return (
@@ -37,12 +78,24 @@ type Size = { width: number; height: number }
 const knownSizes = new Map<string, Size>()
 
 export function Gallery({ photos, place }: { photos: PhotoInfo[]; place: string }) {
+  const isShown = useIsShown()
+  const real = photos.filter(({ url }) => URL.canParse(url))
+  const hidden = real.filter(({ url }) => !isShown(url)).map(({ url }) => url)
+  return (
+    <>
+      <Pictures photos={real.filter(({ url }) => isShown(url))} place={place} />
+      {hidden.length > 0 && <ShowPhotos urls={hidden} />}
+    </>
+  )
+}
+
+function Pictures({ photos, place }: { photos: PhotoInfo[]; place: string }) {
   const [missing, setMissing] = useState<string[]>([])
   const [opened, setOpened] = useState<number>()
   const [edges, setEdges] = useState({ start: true, end: true })
   const [, setLoaded] = useState(0)
   const track = useRef<HTMLDivElement>(null)
-  const shown = photos.filter(({ url }) => url && !missing.includes(url))
+  const shown = photos.filter(({ url }) => !missing.includes(url))
   const isBeside = place === 'left' || place === 'right'
   const isSingle = shown.length === 1
   const hasCaptions = shown.some(({ caption }) => caption)

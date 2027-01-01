@@ -28,6 +28,8 @@ type State = Workspace & {
   isListOpen: boolean
   /** A message to scroll to once the chat shows it. */
   target?: string
+  /** Pictures of other sites that the user has asked to see, until the app quits. */
+  shownPhotos: string[]
   dialog?: 'settings' | 'search'
   /** Stays, so that the settings open where they were left. */
   settingsPage: SettingsPage
@@ -50,6 +52,7 @@ export const useStore = create<State>(() => ({
     claude: { status: { state: 'checking' }, models: [] }, chatgpt: { status: { state: 'checking' }, models: [] },
   },
   draft: emptyDraft,
+  shownPhotos: [],
   speech: {},
   systemLanguages: [],
 }))
@@ -298,6 +301,8 @@ function receive(event: AppEvent) {
       })
     case 'queue':
       return set(({ view }) => (view?.id === event.chatId ? { view: { ...view, queue: event.queue } } : {}))
+    case 'photos':
+      return set(({ view }) => (view?.id === event.chatId ? { view: { ...view, photos: event.photos } } : {}))
     case 'accounts': return set({ accounts: event.accounts })
     case 'settings': return set({ settings: event.settings })
     case 'speech': return set({ speech: event.speech })

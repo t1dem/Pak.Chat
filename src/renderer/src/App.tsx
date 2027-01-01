@@ -52,7 +52,7 @@ export function App() {
 const SignIn = () => (
   <div className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-6">
     <div className="w-full max-w-md">
-      <h2 className="mb-3 px-2 text-[17px] font-semibold">Sign in with your subscription</h2>
+      <h2 className="mb-3 px-2 text-[17px] font-semibold">Sign in</h2>
       <div className="flex flex-col gap-4 p-2">{providers.map((provider) => <AccountRow key={provider} provider={provider} />)}</div>
     </div>
   </div>

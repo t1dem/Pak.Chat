@@ -101,7 +101,14 @@ export type ChatSummary = {
 
 export type Queue = { items: QueuedMessage[]; held: boolean }
 
-export type ChatView = { id: string; choice?: ModelChoice; messages: Message[]; queue: Queue }
+export type ChatView = {
+  id: string
+  choice?: ModelChoice
+  messages: Message[]
+  queue: Queue
+  /** Addresses of the photos that the app has found itself for this chat. */
+  photos: string[]
+}
 
 export const commentSchema = z.object({
   id: z.string(),
@@ -127,7 +134,11 @@ export type AccountStatus =
   | { state: 'checking' | 'notInstalled' | 'signedOut' }
   /** The page is missing until the provider's program hands it over. */
   | { state: 'signingIn'; page?: string }
-  | { state: 'signedIn'; email?: string; plan?: string }
+  /** A metered account pays for what it uses, so it has neither a plan nor limits. */
+  | { state: 'signedIn'; email?: string; plan?: string; isMetered?: boolean }
+
+/** The ways into an account that Claude Code has, by the names of its options. */
+export type ClaudeSignIn = 'claudeai' | 'console' | 'sso'
 
 export const usageLimitSchema = z.object({ label: z.string(), usedPercent: z.number(), resetsAt: z.number().optional() })
 export type UsageLimit = z.infer<typeof usageLimitSchema>
@@ -231,6 +242,7 @@ export type AppEvent =
   | { type: 'view'; view: ChatView }
   | { type: 'message'; chatId: string; message: Message }
   | { type: 'queue'; chatId: string; queue: Queue }
+  | { type: 'photos'; chatId: string; photos: string[] }
   | { type: 'accounts'; accounts: Accounts }
   | { type: 'settings'; settings: Settings }
   | { type: 'speech'; speech: SpeechStates }

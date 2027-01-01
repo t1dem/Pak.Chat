@@ -43,6 +43,10 @@ export function readPhotoTitle(title: string) {
   return { place, caption }
 }
 
+/** The same for an address as it was found and as Markdown hands it over, with a few more characters escaped. */
+export const photoKey = (address: string) =>
+  (URL.parse(address)?.href ?? address).replace(/["<>[\\\]^`{|}]/g, encodeURIComponent).replace(/%(?![0-9a-z]{2})/gi, '%25')
+
 /** An icon in the text, such as `:icon-rocket:`. */
 const iconPattern = /:icon-([a-z0-9-]+):/
 /** The text around the icons, and their names. */

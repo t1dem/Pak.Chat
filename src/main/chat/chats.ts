@@ -107,6 +107,7 @@ export function createChats(options: Options) {
       choice: store.chat(chatId)?.choice,
       messages: store.activePath(chatId).map((message) => visibleMessage(message, versions.get(message.parentId) ?? [])),
       queue: store.queue(chatId),
+      photos: Object.values(photosOf(chatId)),
     }
   }
 
@@ -131,6 +132,7 @@ export function createChats(options: Options) {
     })
     photos.set(chatId, known)
     store.setValue(photosKey(chatId), known)
+    emit({ type: 'photos', chatId, photos: Object.values(known) })
     return names
   }
 

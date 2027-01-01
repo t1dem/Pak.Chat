@@ -1,12 +1,36 @@
-import { type Provider, providerNames, toolNames } from '@shared/types'
+import { Menu } from '@base-ui/react/menu'
+import { type ClaudeSignIn, type Provider, providerNames, toolNames } from '@shared/types'
+import { ChevronDown } from 'lucide-react'
 import { api } from './api'
 import { useStore } from './store'
-import { Button, ProviderLogo, Spinner, SureButton } from './ui/kit'
+import { Button, cx, menuItem, MenuPopup, ProviderLogo, Spinner, SureButton } from './ui/kit'
 
 const installPages: Record<Provider, string> = {
   claude: 'https://code.claude.com/docs/en/setup',
   chatgpt: 'https://github.com/openai/codex#quickstart',
 }
+
+const claudeSignIns: { method: ClaudeSignIn; name: string; detail: string }[] = [
+  { method: 'claudeai', name: 'Claude subscription', detail: 'Use a Pro, Max, Team or Enterprise plan.' },
+  { method: 'console', name: 'Anthropic Console', detail: 'Pay for what you use, at API prices.' },
+  { method: 'sso', name: 'Single sign-on', detail: 'Use the SSO of your organization.' },
+]
+
+const ClaudeSignInMenu = () => (
+  <Menu.Root>
+    <Menu.Trigger render={<Button kind="main" className="flex items-center gap-1 pr-2" />}>Sign in<ChevronDown size={14} /></Menu.Trigger>
+    <MenuPopup align="end">
+      {claudeSignIns.map(({ method, name, detail }) => (
+        <Menu.Item key={method} className={cx(menuItem, 'h-auto py-1.5')} onClick={() => api.signIn('claude', method)}>
+          <span>
+            <span className="block font-medium">{name}</span>
+            <span className="block text-xs text-muted">{detail}</span>
+          </span>
+        </Menu.Item>
+      ))}
+    </MenuPopup>
+  </Menu.Root>
+)
 
 const planName = (plan: string) => plan[0]?.toUpperCase() + plan.slice(1).replaceAll('_', ' ')
 
@@ -22,7 +46,7 @@ export function AccountRow({ provider }: { provider: Provider }) {
       case 'signedOut': return error ? <span className="text-warning">{error}</span> : 'Not signed in'
       case 'signingIn': return status.page ? 'Finish in your browser.' : 'Opening your browser…'
       case 'signedIn':
-        return [status.email, status.plan && planName(status.plan)].filter(Boolean).join(' · ') || 'Signed in'
+        return [status.email, status.isMetered ? 'API billing' : status.plan && planName(status.plan)].filter(Boolean).join(' · ') || 'Signed in'
     }
   }
 
@@ -36,7 +60,9 @@ export function AccountRow({ provider }: { provider: Provider }) {
             <Button kind="main" onClick={() => window.open(installPages[provider])}>How to install</Button>
           </>
         )
-      case 'signedOut': return <Button kind="main" onClick={() => api.signIn(provider)}>Sign in</Button>
+      case 'signedOut':
+        if (provider === 'claude') return <ClaudeSignInMenu />
+        return <Button kind="main" onClick={() => api.signIn(provider)}>Sign in</Button>
       case 'signingIn':
         return (
           <>

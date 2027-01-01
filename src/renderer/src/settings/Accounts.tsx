@@ -17,14 +17,14 @@ const resetTime = (time: number) => {
 
 function AccountCard({ provider }: { provider: Provider }) {
   const { status, limits } = useStore((state) => state.accounts[provider])
-  const isSignedIn = status.state === 'signedIn'
+  const hasLimits = status.state === 'signedIn' && !status.isMetered
   useEffect(() => {
-    if (isSignedIn) void api.refreshLimits(provider)
-  }, [provider, isSignedIn])
+    if (hasLimits) void api.refreshLimits(provider)
+  }, [provider, hasLimits])
   return (
     <div className="p-3.5">
       <AccountRow provider={provider} />
-      {isSignedIn && (
+      {hasLimits && (
         // The height of the limits is kept free, so that nothing moves when they come.
         <dl className={cx('mt-3 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-3 pl-8.5 text-xs', !limits && 'min-h-[49px]')}>
           {limits?.map((limit) => {

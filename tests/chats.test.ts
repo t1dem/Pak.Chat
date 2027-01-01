@@ -257,3 +257,13 @@ test('a file the app can’t read comes as a path, with a terminal to open it', 
   expect(app.last().options.disk).toEqual({ files: '/files', programs: '/programs', work: '/work' })
   expect(app.last().sent[0]?.text).toContain('[File: site.zip, at /files/f]')
 })
+
+test('a found photo is known to the window before the answer shows it', async () => {
+  const chatId = await app.ask('One')
+  const [name] = app.sources.at(-1)!.keepPhotos(['https://x.org/1.jpg'])
+  expect(app.events).toContainEqual({ type: 'photos', chatId, photos: ['https://x.org/1.jpg'] })
+  app.answer(`![Lake](photo:${name}) ![Other](https://y.org/2.jpg)`, 'r1')
+  const view = app.chats.view(chatId)
+  expect(messageText(view.messages[1]!)).toBe('![Lake](https://x.org/1.jpg) ![Other](https://y.org/2.jpg)')
+  expect(view.photos).toEqual(['https://x.org/1.jpg'])
+})

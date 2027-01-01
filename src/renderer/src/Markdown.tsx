@@ -9,7 +9,7 @@ import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { readTable, type Table, tableActions } from './files/export'
-import { Gallery, Photo } from './Photos'
+import { Gallery, TextPhoto } from './Photos'
 import { rehypeSources, Source } from './Sources'
 import { hideUnfinished, readPhotoTitle, readSource, splitBlocks } from './text'
 import { rehypeIcons, TextIcon } from './TextIcon'
@@ -103,7 +103,7 @@ const plainText = (node?: { children: { type: string; value?: string }[] }) => n
 const components: Components = {
   'text-icon': ({ name }) => <TextIcon name={name} />,
   a: ({ node, children, ...props }) => <Link {...props} text={plainText(node)} source={node?.properties.dataSource?.toString()}>{children}</Link>,
-  img: ({ src, alt }) => (typeof src === 'string' && src ? <Photo url={src} alt={alt ?? ''} className="inline-block max-h-80 rounded-[10px]" /> : null),
+  img: ({ src, alt }) => (typeof src === 'string' && src ? <TextPhoto url={src} alt={alt ?? ''} /> : null),
   // Photos alone in a paragraph are part of the layout, not of the text.
   p({ node, children }) {
     const photos = node?.children.flatMap((child) => (child.type === 'element' && child.tagName === 'img' ? [child.properties] : [])) ?? []
