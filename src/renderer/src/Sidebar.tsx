@@ -11,12 +11,16 @@ import { DeleteChat } from './DeleteChat'
 import { archive, openChat, setPinned, showToast, useStore } from './store'
 import { cx, IconButton, MenuChoice, menuItem, MenuItem, MenuLine, MenuPopup, Spinner, surface } from './ui/kit'
 
+/** The window buttons keep their size at every zoom. */
+const nameStart = (zoom: number) => 84 / zoom + 68
+
 export function Sidebar() {
   const chats = useStore((state) => state.chats)
   const chatId = useStore((state) => state.chatId)
   const isNarrow = useStore((state) => state.isNarrow)
   const folded = useStore((state) => state.settings.foldedSections)
   const filter = useStore((state) => state.settings.chatFilter)
+  const zoom = useStore((state) => state.settings.zoom)
   const savedWidth = useStore((state) => state.settings.sidebarWidth)
   const [width, setWidth] = useState(savedWidth)
   const [renamed, setRenamed] = useState<string>()
@@ -60,6 +64,10 @@ export function Sidebar() {
 
   return (
     <aside ref={sidebar} className={cx('flex shrink-0 flex-col pt-13', isNarrow ? 'fixed inset-y-0 left-0 z-5 bg-page shadow-float' : 'relative')} style={{ width }}>
+      {/* Next to the buttons in the title bar. In a list too narrow for all of it, it stays away. */}
+      {width >= nameStart(zoom) + 64 && (
+        <span className="pointer-events-none absolute top-0 flex h-13 items-center font-semibold" style={{ left: nameStart(zoom) }}>Pak.Chat</span>
+      )}
       <button
         type="button"
         aria-keyshortcuts="Meta+K"

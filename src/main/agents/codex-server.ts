@@ -90,7 +90,7 @@ export function createCodexServer(folders: ToolFolders, onSignInEnd: () => void)
       },
     })
     const created: Connection = { tool, pending, ready: Promise.resolve() }
-    created.ready = ask(created, 'initialize', { clientInfo: { name: 'pak-chat', title: 'Pak Chat', version: '0.1' } })
+    created.ready = ask(created, 'initialize', { clientInfo: { name: 'pak-chat', title: 'Pak.Chat', version: '0.1' } })
       .then(() => tool.write({ method: 'initialized' }))
     connection = created
     return created
