@@ -11,7 +11,8 @@ export function Attachments({ files, onRemove }: { files: FileRef[]; onRemove?: 
   const [shown, setShown] = useState<FileRef>()
   const [isOpen, setOpen] = useState(false)
   return (
-    <div className={cx('flex gap-2', onRemove ? 'overflow-x-auto' : 'flex-wrap justify-end')}>
+    // Keep the draft previews on their own layer so Chromium doesn't resample them as the text changes.
+    <div className={cx('flex gap-2', onRemove ? 'overflow-x-auto will-change-transform' : 'flex-wrap justify-end')}>
       {files.map((file) => (
         <div key={file.id} className="group/file relative shrink-0">
           <button
