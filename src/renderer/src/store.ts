@@ -11,7 +11,7 @@ const isEmpty = (draft: Draft) => !draft.text && !draft.files.length && !draft.c
 
 type Toast = { id: number; icon: LucideIcon; text: string; undo?: () => void }
 
-export type SettingsPage = 'accounts' | 'profiles' | 'appearance' | 'chat' | 'dictation' | 'shortcuts' | 'archive' | 'about'
+export type SettingsPage = 'accounts' | 'usage' | 'profiles' | 'appearance' | 'chat' | 'dictation' | 'shortcuts' | 'archive' | 'about'
 
 type State = Workspace & {
   isLoaded: boolean

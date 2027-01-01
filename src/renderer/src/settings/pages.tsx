@@ -145,7 +145,7 @@ export function Shortcuts() {
   return groups.map((rows, index) => (
     <Group key={index}>
       {rows.map(([name, keys]) => (
-        <div key={name} className="flex min-h-9 items-center justify-between gap-6 px-3.5 py-1.5">{name}<Keys keys={keys} /></div>
+        <div key={name} data-setting={name} className="flex min-h-9 items-center justify-between gap-6 px-3.5 py-1.5">{name}<Keys keys={keys} /></div>
       ))}
     </Group>
   ))

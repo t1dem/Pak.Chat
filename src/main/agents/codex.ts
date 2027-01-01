@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import type { ModelChoice, ToolStep } from '@shared/types'
 import { z } from 'zod'
 import { platform } from '../platform'
-import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk } from './agent'
+import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk, type OnSpent } from './agent'
 import type { CodexServer } from './codex-server'
 
 // Unknown names in this list are ignored, so it also fits older and newer Codex versions.
@@ -50,6 +50,11 @@ const turnEnd = z.object({
   turn: z.object({ id: z.string(), status: z.string(), error: z.object({ message: z.string() }).nullish() }),
 })
 
+const tokenCounts = z.object({
+  inputTokens: z.number(), cachedInputTokens: z.number(), cacheWriteInputTokens: z.number().default(0), outputTokens: z.number(),
+})
+const spentEvent = z.object({ turnId: z.string(), tokenUsage: z.object({ last: tokenCounts, total: z.object({ totalTokens: z.number() }) }) })
+
 const content = (input: AgentInput) => [
   ...input.images.map((image) => ({ type: 'image', url: `data:${image.mediaType};base64,${image.data}` })),
   { type: 'text', text: input.text, text_elements: [] },
@@ -67,10 +72,13 @@ function webStep(search: z.infer<typeof item> & { type: 'webSearch' }, state: To
   return { type: 'search', id: search.id, state, query: search.query ?? '', results }
 }
 
-export function startCodex(options: AgentOptions, server: CodexServer): Agent {
+export function startCodex(options: AgentOptions, server: CodexServer, onSpent: OnSpent): Agent {
   const { start, onEvent } = options
   let thread: string | undefined
   let turn: string | undefined
+  let model = options.choice.model
+  /** The turn that was started last, and how much was counted by then. */
+  let counted = { turn: '', total: 0 }
   let isAnswering = false
   let isStopping = false
   let isClosed = false
@@ -98,6 +106,7 @@ export function startCodex(options: AgentOptions, server: CodexServer): Agent {
     switch (method) {
       case 'turn/started':
         turn = turnAnswer.safeParse(params).data?.turn.id
+        counted = { ...counted, turn: turn ?? '' }
         if (isStopping) stopTurn()
         else early.forEach(steer)
         early = []
@@ -130,6 +139,15 @@ export function startCodex(options: AgentOptions, server: CodexServer): Agent {
           if (reported.type === 'commandExecution') onEvent({ type: 'step', step: { type: 'command', id: reported.id, state, command: bare(reported.command) } })
           else onEvent({ type: 'step', step: chatToolStep(reported.id, reported.tool, reported.arguments, state) })
         }
+        break
+      }
+      case 'thread/tokenUsage/updated': {
+        const spent = spentEvent.safeParse(params).data
+        // A conversation that is opened again reports its last request once more.
+        if (!spent || spent.turnId !== counted.turn || spent.tokenUsage.total.totalTokens === counted.total) break
+        counted.total = spent.tokenUsage.total.totalTokens
+        const { inputTokens, cachedInputTokens: cacheRead, cacheWriteInputTokens: cacheWrite, outputTokens: output } = spent.tokenUsage.last
+        onSpent({ model, tokens: { input: inputTokens - cacheRead - cacheWrite, cacheRead, cacheWrite, output } })
         break
       }
       case 'turn/completed': {
@@ -177,6 +195,7 @@ export function startCodex(options: AgentOptions, server: CodexServer): Agent {
   const send = async (input: AgentInput, choice: ModelChoice) => {
     isAnswering = true
     isStopping = false
+    model = choice.model
     turn = undefined
     early = []
     try {

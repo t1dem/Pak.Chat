@@ -1,4 +1,4 @@
-import { type Provider, providers } from '@shared/types'
+import { type Provider, providerNames, providers } from '@shared/types'
 import { ExternalLink } from 'lucide-react'
 import { useEffect } from 'react'
 import { AccountRow } from '../Accounts'
@@ -26,7 +26,7 @@ function AccountCard({ provider }: { provider: Provider }) {
     if (hasLimits) void api.refreshLimits(provider)
   }, [provider, hasLimits])
   return (
-    <div className="p-3.5">
+    <div data-setting={providerNames[provider]} className="p-3.5">
       <AccountRow provider={provider} />
       {status.state === 'signedIn' && status.isMetered && (
         <div className="mt-2 flex gap-1 pl-7 text-xs">

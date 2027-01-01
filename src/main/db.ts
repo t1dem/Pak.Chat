@@ -61,6 +61,20 @@ const migrations = [
   create virtual table search using fts5(text, chat_id unindexed, message_id unindexed, tokenize='trigram');
   `,
   'alter table chats add column position integer;',
+  `
+  create table usage (
+    at integer not null,
+    provider text not null,
+    model text not null,
+    input integer not null,
+    cache_read integer not null,
+    cache_write integer not null,
+    output integer not null,
+    searches integer not null,
+    cost real
+  ) strict;
+  create index usage_by_time on usage(at);
+  `,
 ]
 
 export function openDatabase(path: string) {

@@ -12,6 +12,7 @@ Version 0.1, for Macs with Apple silicon and macOS 13 or later. There is no down
 - Branches, edits and retries, and messages you send while an answer is being written.
 - Search over all chats. A model can read your other chats too, unless you turn that off.
 - Profiles, each with its own accounts and chats.
+- Usage by day and model, in tokens and at API prices.
 - Dictation that runs on your Mac.
 
 ## Before you start
@@ -55,6 +56,7 @@ The app connects to the internet for:
 - **Answers.** Your messages go to Anthropic or OpenAI through their programs.
 - **Photos.** A model can search Wikimedia Commons and Openverse, or open a web page in a hidden window to find pictures. Pictures that come from anywhere else load only when you click them.
 - **Site icons.** The icon next to a source comes from Google, which sees the name of the site.
+- **Prices.** The price list for the Usage page comes from models.dev, at most once a day. Your usage is not sent anywhere.
 - **Dictation.** Language packs come from Hugging Face when you download them. What you say stays on your Mac.
 
 A web page can contain instructions written for the model. Models can open web pages on their own, so keep that in mind when a chat has something private in it.

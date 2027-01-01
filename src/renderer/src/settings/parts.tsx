@@ -4,11 +4,11 @@ import { cx } from '../ui/kit'
 
 /** Settings that belong together. */
 export const Group = ({ children }: { children: ReactNode }) => (
-  <section className="shrink-0 divide-y divide-line rounded-xl bg-hover">{children}</section>
+  <section className="shrink-0 divide-y divide-line overflow-clip rounded-xl bg-hover">{children}</section>
 )
 
 export const Row = ({ name, text, children }: { name: ReactNode; text?: ReactNode; children?: ReactNode }) => (
-  <div className="flex min-h-13 flex-wrap items-center gap-x-6 gap-y-2 px-3.5 py-2.5">
+  <div data-setting={typeof name === 'string' ? name : undefined} className="flex min-h-13 flex-wrap items-center gap-x-6 gap-y-2 px-3.5 py-2.5">
     <div className="min-w-40 flex-1">
       <h4 className="font-medium">{name}</h4>
       {text && <p className="text-xs text-muted">{text}</p>}

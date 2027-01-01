@@ -7,6 +7,7 @@ import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
 import { createSettings } from './settings'
 import { createSpeech } from './speech'
+import { createPrices } from './usage'
 import { openWorkspace, type OpenWorkspace } from './workspace'
 
 type Options = {
@@ -29,6 +30,7 @@ export function createApp(options: Options) {
   const settings = createSettings(join(options.folder, 'settings.json'), (current) => options.emit({ type: 'settings', settings: current }))
   const tools = createToolsServer(options.photos)
   const speech = createSpeech(join(options.folder, 'speech'), (states) => options.emit({ type: 'speech', speech: states }))
+  const prices = createPrices(join(options.folder, 'prices.json'))
   const workspaces = new Map<string, OpenWorkspace>()
   let viewed: string | undefined
   let isClosed = false
@@ -41,7 +43,7 @@ export function createApp(options: Options) {
     if (existing) return existing
     const isCurrent = () => settings.current.currentProfile === profileId
     const created = openWorkspace({
-      folder: folder(profileId), programs: options.programs, tools, openPage: options.openPage,
+      folder: folder(profileId), programs: options.programs, tools, prices, openPage: options.openPage,
       followUp: () => settings.current.followUp,
       readsOtherChats: () => settings.current.readsOtherChats,
       isViewing: (chatId) => isCurrent() && viewed === chatId && options.isWindowActive(),
@@ -120,6 +122,7 @@ export function createApp(options: Options) {
     signOut: (provider: Provider) => workspace().accounts.signOut(provider),
     refreshAccount: (provider: Provider) => workspace().accounts.refresh(provider),
     refreshLimits: (provider: Provider) => workspace().accounts.refreshLimits(provider),
+    usage: (since: number) => workspace().usage.since(since),
 
     // Chats
     openChat(chatId: string | undefined) {

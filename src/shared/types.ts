@@ -159,6 +159,10 @@ export type Account = {
 }
 export type Accounts = Record<Provider, Account>
 
+export type TokenTypes = { input: number; cacheRead: number; cacheWrite: number; output: number }
+/** What a model has used in one hour. Without a known price there is no cost. */
+export type UsageEntry = { hour: number; provider: Provider; model: string; tokens: TokenTypes; cost?: TokenTypes & { search: number } }
+
 export const profileSchema = z.object({
   id: z.string(),
   name: z.string(),

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { readdir, readFile } from 'node:fs/promises'
 import { userInfo } from 'node:os'
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import type { ToolStep } from '@shared/types'
 import { z } from 'zod'
 import { platform } from '../platform'
-import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk } from './agent'
+import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk, type OnSpent } from './agent'
 import { parseLine, Tool, type ToolFolders } from './tool'
 
 /** No coding tools, project files, user settings or outside servers. */
@@ -33,6 +34,35 @@ const contentBlock = z.discriminatedUnion('type', [
   z.object({ type: z.literal('tool_result'), tool_use_id: z.string(), is_error: z.boolean().nullish() }),
 ])
 
+/** What a conversation has taken since it began, by model. */
+const totalsSchema = z.record(z.string(), z.object({
+  inputTokens: z.number(), outputTokens: z.number(), cacheReadInputTokens: z.number(), cacheCreationInputTokens: z.number(),
+  webSearchRequests: z.number().default(0), costUSD: z.number(),
+}))
+type Totals = z.infer<typeof totalsSchema>
+
+/** A conversation that goes on counts from where it was, and so does a copy of it. Claude Code writes that into its file. */
+async function readTotals(folder: string, sessionId: string): Promise<Totals> {
+  const projects = join(folder, 'projects')
+  for (const project of await readdir(projects).catch(() => [])) {
+    const text = await readFile(join(projects, project, `${sessionId}.jsonl`), 'utf8').catch(() => '')
+    const line = text.split('\n').findLast((item) => item.includes('"type":"cost-state"'))
+    const totals = line && z.object({ modelUsage: totalsSchema }).safeParse(parseLine(line)).data
+    if (totals) return totals.modelUsage
+  }
+  return {}
+}
+
+export const spentSince = (before: Totals, now: Totals) => Object.entries(now).flatMap(([model, total]) => {
+  const last = before[model]
+  const tokens = {
+    input: total.inputTokens - (last?.inputTokens ?? 0), output: total.outputTokens - (last?.outputTokens ?? 0),
+    cacheRead: total.cacheReadInputTokens - (last?.cacheReadInputTokens ?? 0), cacheWrite: total.cacheCreationInputTokens - (last?.cacheCreationInputTokens ?? 0),
+  }
+  if (Object.values(tokens).some((count) => count < 0) || !Object.values(tokens).some(Boolean)) return []
+  return [{ model: model.replace(/\[.*\]$/, ''), tokens, searches: total.webSearchRequests - (last?.webSearchRequests ?? 0), cost: total.costUSD - (last?.costUSD ?? 0) }]
+})
+
 const event = z.discriminatedUnion('type', [
   z.object({ type: z.literal('system'), subtype: z.string(), session_id: z.string().optional() }),
   z.object({
@@ -57,6 +87,7 @@ const event = z.discriminatedUnion('type', [
     is_error: z.boolean(),
     result: z.string().optional(),
     errors: z.array(z.string()).optional(),
+    modelUsage: totalsSchema.optional().catch(undefined),
   }),
   z.object({
     type: z.literal('control_request'),
@@ -89,7 +120,7 @@ const content = (input: AgentInput) => [
   { type: 'text', text: input.text },
 ]
 
-export function startClaude(options: AgentOptions, folders: ToolFolders): Agent {
+export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent: OnSpent): Agent {
   const { choice, start, disk, onEvent } = options
   const args = [
     ...claudeBase, '--include-partial-messages', '--replay-user-messages', '--thinking-display', 'summarized',
@@ -113,6 +144,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders): Agent 
   let ref: string | undefined
   let hasBegun = false
   let isStopping = false
+  let totals = start.kind === 'fresh' ? Promise.resolve<Totals>({}) : readTotals(folders.claude, start.sessionId)
   const steps = new Map<string, ToolStep>()
 
   const update = (step: ToolStep) => {
@@ -194,6 +226,13 @@ export function startClaude(options: AgentOptions, folders: ToolFolders): Agent 
           const wasStopping = isStopping
           isStopping = false
           steps.clear()
+          const { modelUsage } = message
+          if (modelUsage) {
+            totals = totals.then((before) => {
+              spentSince(before, modelUsage).forEach(onSpent)
+              return modelUsage
+            })
+          }
           if (wasStopping) onEvent({ type: 'end', state: 'stopped' })
           else if (message.is_error) {
             onEvent({ type: 'end', state: 'failed', error: message.result || message.errors?.join('\n') || '' })

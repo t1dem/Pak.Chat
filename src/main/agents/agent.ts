@@ -1,5 +1,6 @@
 import type { ModelChoice, Part, ToolStep } from '@shared/types'
 import type { EncodedImage } from '../files'
+import type { Spent } from '../usage'
 
 export type AgentInput = { id: string; text: string; images: EncodedImage[] }
 
@@ -49,6 +50,9 @@ export type AgentOptions = {
   disk?: Disk
   onEvent: (event: AgentEvent) => void
 }
+
+/** Hears what every answer has taken, also when nobody waits for the answer any more. */
+export type OnSpent = (spent: Spent) => void
 
 /** Turns a call of one of the app's own tools into a step the user can read. */
 export function chatToolStep(id: string, name: string, input: unknown, state: ToolStep['state']): ToolStep {
