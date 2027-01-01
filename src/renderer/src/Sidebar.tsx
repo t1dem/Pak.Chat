@@ -10,6 +10,7 @@ import { ProfileBar, useProfileSwipe } from './Profiles'
 import { DeleteChat } from './DeleteChat'
 import { archive, openChat, setPinned, showToast, useStore } from './store'
 import { cx, IconButton, MenuChoice, menuItem, MenuItem, MenuLine, MenuPopup, Spinner, surface } from './ui/kit'
+import { Wordmark } from './Wordmark'
 
 /** The window buttons keep their size at every zoom. */
 const nameStart = (zoom: number) => 84 / zoom + 68
@@ -22,7 +23,10 @@ export function Sidebar() {
   const filter = useStore((state) => state.settings.chatFilter)
   const zoom = useStore((state) => state.settings.zoom)
   const savedWidth = useStore((state) => state.settings.sidebarWidth)
-  const [width, setWidth] = useState(savedWidth)
+  const [draggedWidth, setWidth] = useState(savedWidth)
+  // The narrowest list still has room for the name next to the buttons.
+  const minWidth = Math.ceil(nameStart(zoom) + 88)
+  const width = Math.max(minWidth, draggedWidth)
   const [renamed, setRenamed] = useState<string>()
   const [deleted, setDeleted] = useState<ChatSummary>()
   const [isAsking, setAsking] = useState(false)
@@ -52,22 +56,21 @@ export function Sidebar() {
 
   const resize = (event: PointerEvent<HTMLDivElement>) => {
     const start = event.clientX - width
-    const move = (next: globalThis.PointerEvent) => setWidth(Math.min(360, Math.max(190, next.clientX - start)))
+    const move = (next: globalThis.PointerEvent) => setWidth(Math.min(360, Math.max(minWidth, next.clientX - start)))
     const handle: HTMLDivElement = event.currentTarget
     handle.setPointerCapture(event.pointerId)
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', (end) => {
       handle.removeEventListener('pointermove', move)
-      void api.updatePreferences({ sidebarWidth: Math.round(Math.min(360, Math.max(190, end.clientX - start))) })
+      void api.updatePreferences({ sidebarWidth: Math.round(Math.min(360, Math.max(minWidth, end.clientX - start))) })
     }, { once: true })
   }
 
   return (
     <aside ref={sidebar} className={cx('flex shrink-0 flex-col pt-13', isNarrow ? 'fixed inset-y-0 left-0 z-5 bg-page shadow-float' : 'relative')} style={{ width }}>
-      {/* Next to the buttons in the title bar. In a list too narrow for all of it, it stays away. */}
-      {width >= nameStart(zoom) + 64 && (
-        <span className="pointer-events-none absolute top-0 flex h-13 items-center font-semibold" style={{ left: nameStart(zoom) }}>Pak.Chat</span>
-      )}
+      <span className="pointer-events-none absolute top-0 flex h-13 items-center" style={{ left: nameStart(zoom) }}>
+        <Wordmark className="h-3 w-auto overflow-visible" />
+      </span>
       <button
         type="button"
         aria-keyshortcuts="Meta+K"
