@@ -1,7 +1,7 @@
 import { modelName, type Provider, providerNames, providers, type UsageEntry } from '@shared/types'
 import { type PointerEvent, type ReactNode, useEffect, useState } from 'react'
 import { api } from '../api'
-import { cx, ProviderLogo, Spinner, surface } from '../ui/kit'
+import { ProviderLogo, Spinner } from '../ui/kit'
 import { Choice, Group } from './parts'
 
 const ranges = [{ value: '1', name: '24 hours' }, { value: '7', name: '7 days' }, { value: '30', name: '30 days' }, { value: '90', name: '90 days' }] as const
@@ -103,8 +103,8 @@ export function Usage() {
           </Group>
           <Group>
             <div className="p-3.5">
-              <h4 className="mb-3 font-medium">{range === '1' ? 'Hourly' : 'Daily'} {metric}</h4>
               <Chart
+                title={`${range === '1' ? 'Hourly' : 'Daily'} ${metric}`}
                 metric={metric}
                 names={periods.map((time) => periodName(time, range))}
                 lines={ranked.map(({ provider }) => ({
@@ -191,7 +191,7 @@ function curve(points: [x: number, y: number][]) {
   }).join('')
 }
 
-function Chart({ lines, names, metric }: { lines: { provider: Provider; values: number[] }[]; names: string[]; metric: Metric }) {
+function Chart({ title, lines, names, metric }: { title: string; lines: { provider: Provider; values: number[] }[]; names: string[]; metric: Metric }) {
   const [hovered, setHovered] = useState<number>()
   const ticks = scaleOf(Math.max(...lines.flatMap(({ values }) => values)) || 1)
   const top = ticks.at(-1) ?? 1
@@ -201,47 +201,54 @@ function Chart({ lines, names, metric }: { lines: { provider: Provider; values: 
     const box = event.currentTarget.getBoundingClientRect()
     setHovered(Math.min(names.length - 1, Math.max(0, Math.round(((event.clientX - box.left) / box.width) * (names.length - 1)))))
   }
-  const isRight = hovered !== undefined && hovered > names.length / 2
   return (
-    <div className="grid grid-cols-[auto_1fr] gap-x-2.5 text-xs text-muted tabular-nums">
-      <div className="relative min-w-10 text-right">
-        {/* The widest one holds the column open. */}
-        <span className="invisible">{show[metric](top)}</span>
-        {ticks.map((tick) => <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: y(tick) }}>{tick ? show[metric](tick) : 0}</span>)}
-      </div>
-      <div className="relative" style={{ height }} onPointerMove={hover} onPointerLeave={() => setHovered(undefined)}>
-        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="size-full overflow-visible" role="img" aria-label={`${metric} over time`}>
-          {ticks.map((tick) => <line key={tick} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--line)" vectorEffect="non-scaling-stroke" />)}
-          {lines.toReversed().map(({ provider, values }) => {
-            const line = curve(values.map((value, index) => [x(index), y(value)]))
-            return (
-              <g key={provider}>
-                <path d={`${line}L${width},${height}L0,${height}Z`} fill={colors[provider]} opacity={0.13} />
-                <path d={line} fill="none" stroke={colors[provider]} strokeWidth={1.75} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-              </g>
-            )
-          })}
-          {hovered !== undefined && <line x1={x(hovered)} x2={x(hovered)} y2={height} stroke="var(--faint)" vectorEffect="non-scaling-stroke" />}
-        </svg>
+    <>
+      <div className="mb-3 flex items-center justify-between">
+        <h4 className="font-medium">{title}</h4>
+        {/* What is under the pointer stands here, where it covers nothing. */}
         {hovered !== undefined && (
-          <div
-            className={cx(surface, 'pointer-events-none absolute top-0 z-1 min-w-32 animate-none! px-2.5 py-2')}
-            style={isRight ? { right: `calc(${100 - (x(hovered) / width) * 100}% + 10px)` } : { left: `calc(${(x(hovered) / width) * 100}% + 10px)` }}
-          >
-            <div className="mb-1">{names[hovered]}</div>
+          <div className="flex gap-3.5 text-xs tabular-nums">
+            <span className="text-muted">{names[hovered]}</span>
             {lines.map(({ provider, values }) => (
-              <div key={provider} className="flex items-center gap-1.5">
-                <ProviderLogo provider={provider} size={12} /><span className="flex-1">{providerNames[provider]}</span>
-                <span className="pl-3 font-medium text-text">{show[metric](values[hovered] ?? 0)}</span>
-              </div>
+              <span key={provider} className="flex items-center gap-1.5 font-medium">
+                <ProviderLogo provider={provider} size={12} />{show[metric](values[hovered] ?? 0)}
+              </span>
             ))}
           </div>
         )}
       </div>
-      <span />
-      <div className="mt-2 flex justify-between">
-        {[0, Math.floor((names.length - 1) / 2), names.length - 1].map((index) => <span key={index}>{names[index]}</span>)}
+      <div className="grid grid-cols-[auto_1fr] gap-x-2.5 text-xs text-muted tabular-nums">
+        <div className="relative min-w-10 text-right">
+          {/* The widest one holds the column open. */}
+          <span className="invisible">{show[metric](top)}</span>
+          {ticks.map((tick) => <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: y(tick) }}>{tick ? show[metric](tick) : 0}</span>)}
+        </div>
+        <div className="relative" style={{ height }} onPointerMove={hover} onPointerLeave={() => setHovered(undefined)}>
+          <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="size-full overflow-visible" role="img" aria-label={`${metric} over time`}>
+            {ticks.map((tick) => <line key={tick} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--line)" vectorEffect="non-scaling-stroke" />)}
+            {lines.toReversed().map(({ provider, values }) => {
+              const line = curve(values.map((value, index) => [x(index), y(value)]))
+              return (
+                <g key={provider}>
+                  <path d={`${line}L${width},${height}L0,${height}Z`} fill={colors[provider]} opacity={0.13} />
+                  <path d={line} fill="none" stroke={colors[provider]} strokeWidth={1.75} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                </g>
+              )
+            })}
+            {hovered !== undefined && <line x1={x(hovered)} x2={x(hovered)} y2={height} stroke="var(--faint)" vectorEffect="non-scaling-stroke" />}
+          </svg>
+          {hovered !== undefined && lines.map(({ provider, values }) => (
+            <span
+              key={provider} className="pointer-events-none absolute size-2 -translate-1/2 rounded-full"
+              style={{ left: `${(x(hovered) / width) * 100}%`, top: y(values[hovered] ?? 0), background: colors[provider] }}
+            />
+          ))}
+        </div>
+        <span />
+        <div className="mt-2 flex justify-between">
+          {[0, Math.floor((names.length - 1) / 2), names.length - 1].map((index) => <span key={index}>{names[index]}</span>)}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
