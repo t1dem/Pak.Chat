@@ -184,7 +184,7 @@ export function About() {
   const version = (text: ReactNode) => <span className="text-muted tabular-nums select-text">{text}</span>
   return (
     <Group>
-      <Row name="AIChat">{version(versions?.app)}</Row>
+      <Row name="Pak Chat">{version(versions?.app)}</Row>
       {providers.map((provider) => (
         <Row key={provider} name={toolNames[provider]}>{version(versions && (versions.tools[provider] ?? 'Not installed'))}</Row>
       ))}

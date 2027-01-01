@@ -99,7 +99,7 @@ function Frame({ html }: { html: string }) {
 
   // The page in the frame writes out its own name. It belongs to no site, so it can't reach the app,
   // and the rules it is served with keep it off the network.
-  return <iframe ref={frame} title="Visual" src="aichat://visual/" name={content} sandbox="allow-scripts" className="block w-full" style={{ height }} />
+  return <iframe ref={frame} title="Visual" src="pakchat://visual/" name={content} sandbox="allow-scripts" className="block w-full" style={{ height }} />
 }
 
 /** HTML of a model that is drawn inside the answer, such as a chart. */

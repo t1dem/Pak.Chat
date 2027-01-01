@@ -203,7 +203,7 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
      * address instead, so the app can open it again if the user closes the tab.
      */
     async claude(signal, method) {
-      const folder = await mkdtemp(join(tmpdir(), 'aichat-'))
+      const folder = await mkdtemp(join(tmpdir(), 'pak-chat-'))
       try {
         const browser = await platform.standInBrowser(folder)
         await new Promise<void>((resolve) => {

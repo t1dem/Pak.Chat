@@ -17,7 +17,7 @@ export function createWindow(address: string, settings: Settings) {
     width: 1080, height: 760, ...settings.window,
     minWidth: 480, minHeight: 400,
     show: false,
-    title: 'AIChat',
+    title: 'Pak Chat',
     ...platform.window,
     webPreferences: { preload: join(import.meta.dirname, '../preload/index.cjs'), sandbox: true, contextIsolation: true },
   })

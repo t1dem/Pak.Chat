@@ -27,5 +27,5 @@ export type Platform = {
 const platforms: Partial<Record<NodeJS.Platform, Platform>> = { darwin }
 
 const current = platforms[process.platform]
-if (!current) throw new Error(`AIChat does not run on ${process.platform} yet.`)
+if (!current) throw new Error(`Pak Chat does not run on ${process.platform} yet.`)
 export const platform = current

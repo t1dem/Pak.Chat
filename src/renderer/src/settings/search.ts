@@ -25,7 +25,7 @@ const items: Item[] = [
   { page: 'shortcuts', title: 'Shortcuts', words: 'keyboard keys hotkeys' },
   ...['New chat', 'Search chats', 'Previous chat', 'Next chat', 'Show or hide the sidebar', 'Settings', 'Send', 'New line', 'Stop the answer', 'Larger', 'Smaller', 'Actual size']
     .map((title): Item => ({ page: 'shortcuts', title, words: 'shortcut key' })),
-  { page: 'about', title: 'About', words: 'version aichat claude code codex' },
+  { page: 'about', title: 'About', words: 'version pak chat claude code codex' },
 ]
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()

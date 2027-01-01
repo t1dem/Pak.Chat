@@ -65,7 +65,7 @@ export function DictationButton({ view }: { view: () => EditorView | undefined }
 }
 
 const problems: Record<Problem, { title: string; text: ReactNode }> = {
-  denied: { title: 'AIChat can’t use the microphone', text: 'Allow it in the privacy settings of your Mac, then try again.' },
+  denied: { title: 'Pak Chat can’t use the microphone', text: 'Allow it in the privacy settings of your Mac, then try again.' },
   missing: { title: 'No microphone found', text: 'Connect one and try again.' },
   silent: { title: 'The microphone is silent', text: 'It may be muted, or another one is chosen in the sound settings of your Mac.' },
   failed: { title: 'Dictation stopped', text: 'Try again. If that doesn’t help, delete the language in Settings and download it again.' },

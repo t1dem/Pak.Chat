@@ -36,7 +36,7 @@ vi.mock('@shared/speech-packs.json', async (original) => {
 })
 
 function setup(serve: (name: string) => Uint8Array<ArrayBuffer> | undefined) {
-  const folder = join(mkdtempSync(join(tmpdir(), 'aichat-')), 'speech')
+  const folder = join(mkdtempSync(join(tmpdir(), 'pak-chat-')), 'speech')
   const seen: SpeechStates[] = []
   const load = (async (url: string) => {
     const data = serve(url.split('/').pop() ?? '')

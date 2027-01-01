@@ -17,7 +17,7 @@ export const claudeBase = [
 const webTools = 'WebSearch,WebFetch'
 
 /** Only a short path works: with a longer one, such as in the profile, commands get the folder of all Claude Code sessions. */
-const temporary = `/tmp/aichat-${userInfo().uid}`
+const temporary = `/tmp/pak-chat-${userInfo().uid}`
 
 /** The sandbox holds commands, and the permissions hold the tool that reads files. */
 const diskSettings = ({ files, programs, work }: Disk, start: string) => ({

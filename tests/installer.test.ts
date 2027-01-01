@@ -14,7 +14,7 @@ const sign = (data: Uint8Array) => createHash('sha256').update(data).digest('hex
 const program = (text: string) => zstdCompressSync(Buffer.from(text))
 
 function codexPackage() {
-  const folder = mkdtempSync(join(tmpdir(), 'aichat-'))
+  const folder = mkdtempSync(join(tmpdir(), 'pak-chat-'))
   mkdirSync(join(folder, 'bin'))
   writeFileSync(join(folder, 'bin/codex'), 'codex', { mode: 0o755 })
   return zstdCompressSync(execFileSync('tar', ['-cf', '-', '-C', folder, 'bin']))
@@ -22,7 +22,7 @@ function codexPackage() {
 
 /** The servers of both providers, with these versions. */
 function setup() {
-  const folder = join(mkdtempSync(join(tmpdir(), 'aichat-')), 'tools')
+  const folder = join(mkdtempSync(join(tmpdir(), 'pak-chat-')), 'tools')
   const server = { claude: '1.0.0', checksum: undefined as string | undefined, isOnline: true }
   const codex = codexPackage()
   const load = vi.fn(async (address: string, options?: RequestInit) => {

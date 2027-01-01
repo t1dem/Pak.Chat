@@ -1,4 +1,4 @@
-# AIChat
+# Pak Chat
 
 A macOS chat app for Claude and ChatGPT. It runs the official `claude` and `codex` programs on your Mac, so the answers use the plan you already pay for. You can switch between the two in the middle of a chat.
 
@@ -28,7 +28,7 @@ You need Node.js 22.12 or later, pnpm, Xcode's command line tools, `meson` and `
 ```sh
 pnpm install
 pnpm package
-open dist/mac-arm64/AIChat.app
+open "dist/mac-arm64/Pak Chat.app"
 ```
 
 The first build takes about two minutes longer, because it compiles the ffmpeg that models use to look into video and sound. The app is signed only for local use.
@@ -46,7 +46,7 @@ pnpm test
 
 ## Your data
 
-Chats, files and settings are in `~/Library/Application Support/AIChat`. The app has no server and no analytics. `claude` and `codex` do the sign-in and keep it.
+Chats, files and settings are in `~/Library/Application Support/Pak Chat`. The app has no server and no analytics. `claude` and `codex` do the sign-in and keep it.
 
 The app connects to the internet for:
 
@@ -63,4 +63,4 @@ A web page can contain instructions written for the model. Models can open web p
 
 [MIT](LICENSE). The app also includes [ffmpeg](https://ffmpeg.org) (LGPL 2.1), [dav1d](https://code.videolan.org/videolan/dav1d) (BSD 2-Clause) and TinyASR (Apache 2.0) under their own licenses.
 
-AIChat is not made or endorsed by Anthropic or OpenAI.
+Pak Chat is not made or endorsed by Anthropic or OpenAI.

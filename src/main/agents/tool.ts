@@ -46,7 +46,7 @@ function environment(folders: ToolFolders) {
     CLAUDE_CONFIG_DIR: folders.claude,
     // Names this app in Claude's requests. The default label of `claude -p`, `sdk-cli`, uses up the
     // 5-hour limit about twice as fast for the same tokens: github.com/anthropics/claude-code/issues/97074
-    CLAUDE_CODE_ENTRYPOINT: 'aichat',
+    CLAUDE_CODE_ENTRYPOINT: 'pak-chat',
     CODEX_HOME: folders.codex,
     // Its own update would go to the user's home folder. The app updates this copy itself.
     ...(folders.own('claude') && { DISABLE_AUTOUPDATER: '1' }),

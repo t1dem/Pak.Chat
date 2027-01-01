@@ -30,7 +30,7 @@ if (existsSync(join(target, 'ffmpeg'))) {
   process.exit()
 }
 
-const folder = mkdtempSync(join(tmpdir(), 'aichat-ffmpeg-'))
+const folder = mkdtempSync(join(tmpdir(), 'pak-chat-ffmpeg-'))
 const env = { ...process.env, MACOSX_DEPLOYMENT_TARGET: oldest, PKG_CONFIG_PATH: join(folder, 'lib/pkgconfig'), PKG_CONFIG_LIBDIR: join(folder, 'lib/pkgconfig') }
 const run = (cwd, command, ...args) => execFileSync(command, args, { cwd, env, stdio: ['ignore', 'ignore', 'inherit'] })
 

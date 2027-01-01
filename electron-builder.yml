@@ -1,5 +1,5 @@
-appId: app.aichat
-productName: AIChat
+appId: app.pakchat
+productName: Pak Chat
 directories:
   output: dist
 files:

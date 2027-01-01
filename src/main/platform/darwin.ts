@@ -38,7 +38,7 @@ export const darwin: Platform = {
   },
   async convertImage(data, extension) {
     if (!/^\w+$/.test(extension)) return
-    const folder = await mkdtemp(join(tmpdir(), 'aichat-'))
+    const folder = await mkdtemp(join(tmpdir(), 'pak-chat-'))
     try {
       const path = join(folder, `image.${extension}`)
       await writeFile(path, data)

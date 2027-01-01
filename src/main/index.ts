@@ -1,4 +1,4 @@
-import { createReadStream } from 'node:fs'
+import { createReadStream, existsSync } from 'node:fs'
 import { stat, writeFile } from 'node:fs/promises'
 import { join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
@@ -13,7 +13,7 @@ import { platform } from './platform'
 import { loadPhoto } from './web'
 import { applyZoom, createWindow, openLink } from './window'
 
-const scheme = 'aichat'
+const scheme = 'pakchat'
 const interfaceFolder = join(import.meta.dirname, '../renderer')
 const devServer = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL
 const address = devServer ?? `${scheme}://app/index.html`
@@ -32,9 +32,12 @@ const visualPolicy = [
 /** The app hands over the content as the name of the frame. */
 const visualPage = '<!doctype html><meta charset="utf-8"><script>delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; document.write(window.name)</script>'
 
-app.setName('AIChat')
-// A build in development must not touch the chats of the installed app.
-app.setPath('userData', process.env.AICHAT_DATA ?? join(app.getPath('appData'), app.isPackaged ? 'AIChat' : 'AIChat Dev'))
+app.setName('Pak Chat')
+/** A build in development must not touch the chats of the installed app. */
+const dataName = app.isPackaged ? 'Pak Chat' : 'Pak Chat Dev'
+// The app used to be called AIChat. Sign-ins and conversations depend on the path of this folder, so an old one stays where it is.
+const oldData = join(app.getPath('appData'), dataName.replace('Pak Chat', 'AIChat'))
+app.setPath('userData', process.env.PAK_CHAT_DATA ?? (existsSync(oldData) ? oldData : join(app.getPath('appData'), dataName)))
 protocol.registerSchemesAsPrivileged([{ scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }])
 
 /** A player asks for the part of a video it is about to show. */
