@@ -9,13 +9,17 @@ import { About, Appearance, Archive, Chat, Profiles, Shortcuts } from './pages'
 
 type Page = { id: SettingsPage; name: string; icon: LucideIcon; content: ComponentType }
 
+/** Who the user is, what happens in chats, and the app itself. */
 const groups: Page[][] = [
   [{ id: 'accounts', name: 'Accounts', icon: KeyRound, content: Accounts }, { id: 'profiles', name: 'Profiles', icon: UsersRound, content: Profiles }],
   [
-    { id: 'appearance', name: 'Appearance', icon: Palette, content: Appearance }, { id: 'chat', name: 'Chat', icon: MessageCircle, content: Chat },
-    { id: 'dictation', name: 'Dictation', icon: Mic, content: Dictation }, { id: 'shortcuts', name: 'Shortcuts', icon: Keyboard, content: Shortcuts },
+    { id: 'chat', name: 'Chat', icon: MessageCircle, content: Chat }, { id: 'dictation', name: 'Dictation', icon: Mic, content: Dictation },
+    { id: 'archive', name: 'Archive', icon: ArchiveIcon, content: Archive },
   ],
-  [{ id: 'archive', name: 'Archive', icon: ArchiveIcon, content: Archive }, { id: 'about', name: 'About', icon: Info, content: About }],
+  [
+    { id: 'appearance', name: 'Appearance', icon: Palette, content: Appearance }, { id: 'shortcuts', name: 'Shortcuts', icon: Keyboard, content: Shortcuts },
+    { id: 'about', name: 'About', icon: Info, content: About },
+  ],
 ]
 
 const close = () => useStore.setState({ dialog: undefined })
