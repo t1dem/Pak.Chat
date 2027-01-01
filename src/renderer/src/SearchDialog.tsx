@@ -116,8 +116,8 @@ function Results() {
           >
             <MessageSquare size={15} strokeWidth={1.7} className="mt-0.5 text-muted" />
             <span className="min-w-0 flex-1">
-              <span className="private block truncate">{result.title}</span>
-              {result.snippet && <span className="private line-clamp-2 text-xs text-muted">{removeIcons(result.snippet)}</span>}
+              <span className="private-title block truncate">{result.title}</span>
+              {result.snippet && <span className="private-title line-clamp-2 text-xs text-muted">{removeIcons(result.snippet)}</span>}
             </span>
           </button>
         ))}

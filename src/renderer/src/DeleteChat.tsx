@@ -6,7 +6,7 @@ export const DeleteChat = ({ chat, isOpen, onClose }: { chat?: ChatSummary; isOp
   <Confirm
     isOpen={isOpen}
     onClose={onClose}
-    title={<>Delete “<span className="private">{chat?.title}</span>”?</>}
+    title={<>Delete “<span className="private-title">{chat?.title}</span>”?</>}
     text="You can’t undo this action."
     action="Delete"
     onConfirm={() => chat && api.deleteChat(chat.id)}

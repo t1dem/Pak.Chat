@@ -1,5 +1,5 @@
 import type { AppEvent, Arrangement, ChatView, Comment, Draft, FileRef, ModelChoice, Provider, Versions, Workspace } from '@shared/types'
-import { everyChat, providers } from '@shared/types'
+import { everyChat, type PrivateThing, privateThings, providers } from '@shared/types'
 import { Archive, type LucideIcon, PinOff } from 'lucide-react'
 import { create } from 'zustand'
 import { api } from './api'
@@ -45,7 +45,7 @@ export const useStore = create<State>(() => ({
   isListOpen: false,
   settingsPage: 'accounts',
   settings: {
-    profiles: [], currentProfile: '', removedProfiles: [], followUp: 'steer', sendWith: 'return', readsOtherChats: true, dictationLanguage: 'auto', theme: 'system', isStreaming: false, zoom: 1, sidebarWidth: 240, sidebarOpen: true, foldedSections: [], chatFilter: everyChat, favorites: [],
+    profiles: [], currentProfile: '', removedProfiles: [], followUp: 'steer', sendWith: 'return', readsOtherChats: true, dictationLanguage: 'auto', theme: 'system', isStreaming: false, hidden: [...privateThings], zoom: 1, sidebarWidth: 240, sidebarOpen: true, foldedSections: [], chatFilter: everyChat, favorites: [],
   },
   chats: [],
   accounts: {
@@ -84,6 +84,10 @@ export function currentChoice(state: State): ModelChoice | undefined {
   }
   return wanted
 }
+
+/** Emails are hidden all the time, and the rest in streamer mode. */
+export const isHidden = (thing: PrivateThing) => ({ settings }: State) =>
+  settings.hidden.includes(thing) && (settings.isStreaming || thing === 'emails')
 
 /** True once it is known that no provider can answer. */
 export const needsSignIn = (state: State) =>

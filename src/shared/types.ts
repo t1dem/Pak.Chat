@@ -167,6 +167,10 @@ export const profileSchema = z.object({
 })
 export type Profile = z.infer<typeof profileSchema>
 
+/** What a stream or a shared screen doesn't have to show. */
+export const privateThings = ['titles', 'profiles', 'emails'] as const
+export type PrivateThing = (typeof privateThings)[number]
+
 /** Which chats the sidebar shows, and how. */
 export const chatFilterSchema = z.object({
   status: z.enum(['active', 'archived', 'all']),
@@ -190,8 +194,9 @@ export const settingsSchema = z.object({
   dictationLanguage: z.string().default('auto'),
   dictatedLast: z.string().optional(),
   theme: z.enum(['system', 'light', 'dark']).default('system'),
-  /** Hides the titles of chats and the names of profiles, for a stream or a shared screen. */
+  /** Streamer mode, and what it hides. Emails stay hidden without it too. */
   isStreaming: z.boolean().default(false),
+  hidden: z.array(z.enum(privateThings)).default([...privateThings]),
   zoom: z.number().min(0.7).max(2.5).default(1),
   sidebarWidth: z.number().min(190).max(360).default(240),
   sidebarOpen: z.boolean().default(true),
@@ -202,7 +207,7 @@ export const settingsSchema = z.object({
   window: z.object({ x: z.number().optional(), y: z.number().optional(), width: z.number(), height: z.number() }).optional(),
 })
 export type Settings = z.infer<typeof settingsSchema>
-export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'isStreaming' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
+export type Preferences = Pick<Settings, 'followUp' | 'sendWith' | 'readsOtherChats' | 'dictationLanguage' | 'dictatedLast' | 'theme' | 'isStreaming' | 'hidden' | 'zoom' | 'sidebarWidth' | 'sidebarOpen' | 'foldedSections' | 'chatFilter' | 'favorites'>
 
 export type Workspace = {
   settings: Settings

@@ -3,7 +3,7 @@ import { type ClaudeSignIn, type Provider, providerNames, toolNames } from '@sha
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { api } from './api'
-import { useStore } from './store'
+import { isHidden, useStore } from './store'
 import { Button, cx, menuItem, MenuPopup, ProviderLogo, Spinner, SureButton } from './ui/kit'
 
 const installPages: Record<Provider, string> = {
@@ -42,8 +42,10 @@ const letters = 'abcdefghjkmnpqrstuvwxyz'
  * out, so the ones below the blur are random.
  */
 function Email({ email }: { email: string }) {
+  const isPrivate = useStore(isHidden('emails'))
   const [isShown, setShown] = useState(false)
   const [hidden] = useState(() => email.replace(/[^@.]/g, () => letters[Math.floor(Math.random() * letters.length)] ?? ''))
+  if (!isPrivate) return email
   const label = isShown ? 'Hide email' : 'Show email'
   return (
     <button type="button" title={label} aria-label={label} className="max-w-full rounded-sm text-left break-words hover:text-text" onClick={() => setShown(!isShown)}>

@@ -1,11 +1,12 @@
-import { type Command, commandKeys, type Profile, providers, toolNames } from '@shared/types'
-import { ArchiveRestore, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Menu } from '@base-ui/react/menu'
+import { type Command, commandKeys, type PrivateThing, privateThings, type Profile, providers, toolNames } from '@shared/types'
+import { ArchiveRestore, Check, ChevronDown, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { api } from '../api'
 import { ProfileIcon } from '../ProfileIcon'
 import { ProfileEditor } from '../Profiles'
 import { changeZoom, loadVersions, openChat, switchProfile, useStore } from '../store'
-import { Button, IconButton, SureButton } from '../ui/kit'
+import { Button, IconButton, menuItem, MenuPopup, SureButton } from '../ui/kit'
 import { Choice, Group, Row, Toggle } from './parts'
 
 export function Profiles() {
@@ -20,7 +21,7 @@ export function Profiles() {
     <>
       <Group>
         {profiles.map((profile) => profile.id === edited ? editor(profile) : (
-          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} /><span className="private">{profile.name}</span></span>}>
+          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} /><span className="private-profile">{profile.name}</span></span>}>
             <div className="flex items-center gap-1.5">
               {profile.id === currentProfile
                 ? <span className="px-3 text-muted">Current</span>
@@ -36,10 +37,36 @@ export function Profiles() {
   )
 }
 
+const privateNames: Record<PrivateThing, string> = { titles: 'Chat titles', profiles: 'Profile names', emails: 'Emails' }
+
+function HiddenThings() {
+  const hidden = useStore((state) => state.settings.hidden)
+  return (
+    <Menu.Root>
+      <Menu.Trigger render={<Button className="flex items-center gap-1 pr-2" />}>What to hide<ChevronDown size={14} /></Menu.Trigger>
+      <MenuPopup align="end">
+        {privateThings.map((thing) => (
+          <Menu.CheckboxItem
+            key={thing}
+            className={menuItem}
+            closeOnClick={false}
+            checked={hidden.includes(thing)}
+            onCheckedChange={(isOn) => api.updatePreferences({ hidden: privateThings.filter((other) => (other === thing ? isOn : hidden.includes(other))) })}
+          >
+            <span className="flex-1">{privateNames[thing]}</span>
+            <Menu.CheckboxItemIndicator><Check size={14} /></Menu.CheckboxItemIndicator>
+          </Menu.CheckboxItem>
+        ))}
+      </MenuPopup>
+    </Menu.Root>
+  )
+}
+
 export function Appearance() {
   const theme = useStore((state) => state.settings.theme)
   const zoom = useStore((state) => state.settings.zoom)
   const isStreaming = useStore((state) => state.settings.isStreaming)
+  const hidesEmails = useStore((state) => state.settings.hidden.includes('emails'))
   return (
     <Group>
       <Row name="Theme">
@@ -56,8 +83,11 @@ export function Appearance() {
           <IconButton icon={Plus} label="Larger" disabled={zoom >= 2.5} onClick={() => changeZoom(zoom + 0.1)} />
         </div>
       </Row>
-      <Row name="Streamer mode" text="Hides chat titles and profile names. Emails are always hidden until you click them.">
-        <Toggle label="Streamer mode" isOn={isStreaming} onChange={(isStreaming) => api.updatePreferences({ isStreaming })} />
+      <Row name="Streamer mode" text={`Hides what you choose.${hidesEmails ? ' Emails stay hidden when it is off too.' : ''}`}>
+        <div className="flex items-center gap-3">
+          <HiddenThings />
+          <Toggle label="Streamer mode" isOn={isStreaming} onChange={(isStreaming) => api.updatePreferences({ isStreaming })} />
+        </div>
       </Row>
     </Group>
   )
@@ -131,7 +161,7 @@ export function Archive() {
         <div key={chat.id} className="flex h-10 items-center gap-0.5 pr-2">
           <button
             type="button"
-            className="private h-full min-w-0 flex-1 truncate rounded-xl px-3.5 text-left focus-visible:-outline-offset-2"
+            className="private-title h-full min-w-0 flex-1 truncate rounded-xl px-3.5 text-left focus-visible:-outline-offset-2"
             onClick={() => {
               useStore.setState({ dialog: undefined })
               void openChat(chat.id)
