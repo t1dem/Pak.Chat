@@ -1,12 +1,16 @@
 import { type Provider, providers } from '@shared/types'
+import { ExternalLink } from 'lucide-react'
 import { useEffect } from 'react'
 import { AccountRow } from '../Accounts'
 import { api } from '../api'
 import { useStore } from '../store'
-import { cx } from '../ui/kit'
+import { Button, cx } from '../ui/kit'
 import { Group } from './parts'
 
 export const Accounts = () => providers.map((provider) => <Group key={provider}><AccountCard provider={provider} /></Group>)
+
+/** Only the Console knows these numbers: Claude Code has limits just for plans. */
+const consolePages = { Spending: 'https://platform.claude.com/spending/cost', Limits: 'https://platform.claude.com/spending/rate-limits' }
 
 const resetTime = (time: number) => {
   const minutes = Math.max(0, Math.round((time - Date.now()) / 60_000))
@@ -24,6 +28,15 @@ function AccountCard({ provider }: { provider: Provider }) {
   return (
     <div className="p-3.5">
       <AccountRow provider={provider} />
+      {status.state === 'signedIn' && status.isMetered && (
+        <div className="mt-2 flex gap-1 pl-7 text-xs">
+          {Object.entries(consolePages).map(([name, page]) => (
+            <Button key={name} kind="quiet" className="flex items-center gap-1.5" onClick={() => window.open(page)}>
+              {name}<ExternalLink size={12} />
+            </Button>
+          ))}
+        </div>
+      )}
       {hasLimits && (
         // The height of the limits is kept free, so that nothing moves when they come.
         <dl className={cx('mt-3 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-3 pl-8.5 text-xs', !limits && 'min-h-[49px]')}>

@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { type ClaudeSignIn, type Provider, providerNames, toolNames } from '@shared/types'
 import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { api } from './api'
 import { useStore } from './store'
 import { Button, cx, menuItem, MenuPopup, ProviderLogo, Spinner, SureButton } from './ui/kit'
@@ -34,6 +35,23 @@ const ClaudeSignInMenu = () => (
 
 const planName = (plan: string) => plan[0]?.toUpperCase() + plan.slice(1).replaceAll('_', ' ')
 
+const letters = 'abcdefghjkmnpqrstuvwxyz'
+
+/**
+ * Blurred until it is clicked, so that it doesn't end up in a stream or a screenshot. Blurred letters can be worked
+ * out, so the ones below the blur are random.
+ */
+function Email({ email }: { email: string }) {
+  const [isShown, setShown] = useState(false)
+  const [hidden] = useState(() => email.replace(/[^@.]/g, () => letters[Math.floor(Math.random() * letters.length)] ?? ''))
+  const label = isShown ? 'Hide email' : 'Show email'
+  return (
+    <button type="button" title={label} aria-label={label} className="max-w-full rounded-sm text-left break-words hover:text-text" onClick={() => setShown(!isShown)}>
+      {isShown ? email : <span className="blur-[4px] select-none">{hidden}</span>}
+    </button>
+  )
+}
+
 /** One provider: who is signed in, or what it takes to sign in. */
 export function AccountRow({ provider }: { provider: Provider }) {
   const { status, error } = useStore((state) => state.accounts[provider])
@@ -45,8 +63,11 @@ export function AccountRow({ provider }: { provider: Provider }) {
       case 'notInstalled': return `Needs ${toolNames[provider]}, which is not installed.`
       case 'signedOut': return error ? <span className="text-warning">{error}</span> : 'Not signed in'
       case 'signingIn': return status.page ? 'Finish in your browser.' : 'Opening your browser…'
-      case 'signedIn':
-        return [status.email, status.isMetered ? 'API billing' : status.plan && planName(status.plan)].filter(Boolean).join(' · ') || 'Signed in'
+      case 'signedIn': {
+        const plan = status.isMetered ? 'API billing' : status.plan && planName(status.plan)
+        if (!status.email) return plan || 'Signed in'
+        return <><Email key={status.email} email={status.email} />{plan && ` · ${plan}`}</>
+      }
     }
   }
 
