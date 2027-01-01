@@ -1,0 +1,19 @@
+appId: app.aichat
+productName: AIChat
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+asar: true
+extraResources:
+  # Built by scripts/ffmpeg.mjs.
+  - from: programs/darwin-${arch}
+    to: programs
+mac:
+  category: public.app-category.productivity
+  # Ad-hoc signature for local builds. Releases will need a Developer ID.
+  identity: "-"
+  hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Dictation writes down what you say. The sound stays on this Mac.

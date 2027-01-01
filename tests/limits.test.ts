@@ -1,0 +1,59 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+
+vi.mock('../src/main/agents/tool', () => ({ isInstalled: () => true }))
+vi.mock('../src/main/agents/claude', () => ({}))
+
+const { createAccounts } = await import('../src/main/accounts')
+
+const limits = [{ label: 'Weekly limit', usedPercent: 10, resetsAt: 5000 }]
+const saved = new Map<string, unknown>()
+/** What Codex answers. An error stands for a request that fails. */
+const answers: Record<string, unknown> = {}
+
+const start = () => createAccounts({
+  folders: { work: '', claude: '', codex: '', programs: '' },
+  codex: {
+    threads: new Map(),
+    request: async (method, _params, schema) => {
+      const answer = answers[method]
+      if (answer instanceof Error) throw answer
+      return schema.parse(answer)
+    },
+    stop() {},
+  },
+  store: {
+    value: (key: string) => saved.get(key),
+    setValue: (key: string, value: unknown) => (value === undefined ? saved.delete(key) : saved.set(key, value)),
+  } as never,
+  openPage() {}, onChange() {}, beforeSignOut() {},
+})
+
+beforeEach(() => {
+  saved.clear()
+  answers['account/read'] = { account: { type: 'chatgpt' } }
+  answers['model/list'] = { data: [] }
+  answers['account/rateLimits/read'] = { rateLimits: { primary: { usedPercent: 10, windowDurationMins: 10_080, resetsAt: 5 } } }
+})
+
+test('the last limits are there at once after a restart, even if a request failed before it', async () => {
+  const accounts = start()
+  await accounts.refresh('chatgpt')
+  await vi.waitFor(() => expect(accounts.all.chatgpt.limits).toEqual(limits))
+
+  answers['account/rateLimits/read'] = new Error('cut off')
+  await accounts.refreshLimits('chatgpt')
+  expect(accounts.all.chatgpt.limits).toEqual([])
+  expect(start().all.chatgpt.limits).toEqual(limits)
+})
+
+test('the limits go with the account', async () => {
+  const accounts = start()
+  await accounts.refresh('chatgpt')
+  await vi.waitFor(() => expect(accounts.all.chatgpt.limits).toEqual(limits))
+
+  answers['account/logout'] = {}
+  answers['account/read'] = { account: null }
+  await accounts.signOut('chatgpt')
+  expect(accounts.all.chatgpt.limits).toBeUndefined()
+  expect(start().all.chatgpt.limits).toBeUndefined()
+})

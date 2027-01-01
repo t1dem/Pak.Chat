@@ -1,0 +1,268 @@
+@import 'tailwindcss';
+@import 'katex/dist/katex.min.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-page: var(--page);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-bubble: var(--bubble);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-accent: var(--accent);
+  --color-pin: var(--pin);
+  --color-white: #fff;
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-fill: #d2322d;
+  --color-shade: var(--shade);
+  --color-transparent: transparent;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --shadow-float: var(--float);
+  --animate-appear: appear 0.12s ease-out;
+  --animate-spin: spin 1s steps(30) infinite;
+}
+
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d1d1f, #ececee);
+  --muted: light-dark(#6a6a70, #a0a0a8);
+  --faint: light-dark(#8e8e94, #75757d);
+  --page: light-dark(#ffffff, #1b1b1d);
+  --raised: light-dark(#ffffff, #28282b);
+  --line: light-dark(#0000001a, #ffffff1a);
+  --hover: light-dark(#0000000d, #ffffff12);
+  --press: light-dark(#00000018, #ffffff1f);
+  --bubble: light-dark(#f1f1f3, #2b2b2f);
+  --strong: light-dark(#1d1d1f, #f2f2f4);
+  --on-strong: light-dark(#ffffff, #1b1b1d);
+  --accent: light-dark(#0a6ae0, #5aa6ff);
+  --pin: light-dark(#007aff, #0a84ff);
+  --warning: light-dark(#9a5b00, #f0b35a);
+  --danger: light-dark(#c9302c, #ff7b74);
+  --shade: light-dark(#00000033, #00000080);
+  --float: 0 0 0 0.5px light-dark(#0000001f, #ffffff24), 0 2px 6px light-dark(#0000000f, #00000040),
+    0 12px 32px light-dark(#0000001f, #00000073);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    overflow: hidden;
+    font: 13px/1.45 var(--font-sans);
+    color: var(--text);
+    cursor: default;
+    user-select: none;
+  }
+  button { cursor: default; }
+  button:disabled { opacity: 0.4; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus-visible, textarea:focus-visible, [role='dialog']:focus-visible, [role='menu']:focus-visible { outline: none; }
+  ::placeholder { color: var(--faint); }
+  ::highlight(comments) { background: light-dark(#007aff2e, #0a84ff47); }
+  ::highlight(comment-active) { background: light-dark(#007aff59, #0a84ff8c); }
+  svg { flex: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  }
+}
+
+@keyframes appear { from { opacity: 0; transform: scale(0.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes shimmer { from { transform: translateX(-66.6%); } to { transform: none; } }
+
+/* Another profile in the sidebar: its chats take the place of the others with a short step to the side. */
+@keyframes chats-out { to { opacity: 0; transform: translateX(calc(var(--side) * -20px)); } }
+@keyframes chats-in { from { opacity: 0; transform: translateX(calc(var(--side) * 20px)); } }
+aside::view-transition { pointer-events: none; }
+aside::view-transition-group(chats) { overflow: clip; }
+aside::view-transition-old(chats) { animation: chats-out 80ms ease-in both; }
+aside::view-transition-new(chats) { animation: chats-in 180ms 70ms ease-out both; }
+
+@utility drag { -webkit-app-region: drag; }
+@utility no-drag { -webkit-app-region: no-drag; }
+
+/* Leaves by itself. How long it stays is the delay of the second animation. */
+@utility toast {
+  animation: toast-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1), toast-out 140ms ease-in forwards;
+  &:hover, &:focus-within { animation-play-state: running, paused; }
+}
+
+/* A veil in the color of the page dims the text, and a gap in it moves along. Only this layer moves:
+   a gradient in the text itself would be painted again for every frame, which kept a processor core busy. */
+@utility shimmer {
+  position: relative;
+  overflow: hidden;
+  color: var(--text);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 300%;
+    --veil: color-mix(in srgb, var(--page) 50%, transparent);
+    background: linear-gradient(90deg, var(--veil) 42%, transparent 50%, var(--veil) 58%);
+    /* 30 steps a second look the same and cost half as much as a step for every frame. */
+    animation: shimmer 2.2s steps(66) infinite;
+    will-change: transform;
+  }
+}
+
+/* Text that scrolls under the header blurs more and more, and fades into the page. */
+@utility edge {
+  background: linear-gradient(var(--page) 10%, color-mix(in srgb, var(--page) 72%, transparent) 60%, transparent);
+  &::before, &::after { content: ''; position: absolute; inset: 0; z-index: -1; }
+  &::before { backdrop-filter: blur(2px); mask-image: linear-gradient(#000 70%, transparent); }
+  &::after { backdrop-filter: blur(5px); mask-image: linear-gradient(#000 35%, transparent 85%); }
+}
+
+@utility glass {
+  background: color-mix(in srgb, var(--raised) 62%, transparent);
+  /* Photos can be much brighter or darker than the page, and the text on the glass has to stay readable. */
+  backdrop-filter: blur(16px) saturate(1.5) brightness(1.25);
+  @media (prefers-color-scheme: dark) { backdrop-filter: blur(16px) saturate(1.5) brightness(0.6); }
+  box-shadow: var(--float), inset 0 1px 0 light-dark(#ffffffb3, #ffffff14);
+  @media (prefers-reduced-transparency: reduce) { background: var(--raised); backdrop-filter: none; }
+}
+
+/* Names that don't fit fade out. */
+@utility fade-end {
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent);
+}
+
+/* The distance to each end of a list. It counts far past any list, because Chromium does not clear
+   an animation that has ended when the list gets too short to scroll. */
+@property --fog-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fog-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes fog-top { to { --fog-top: 100000px; } }
+@keyframes fog-bottom { from { --fog-bottom: 100000px; } }
+
+/* A list fades out at the end where there is more to scroll to. Without anything to scroll, the animations do not run. */
+@utility fog {
+  mask-image: linear-gradient(transparent, #000 min(var(--fog-top), var(--fog-top-size, var(--fog-size, 32px))), #000 calc(100% - min(var(--fog-bottom), var(--fog-bottom-size, var(--fog-size, 32px)))), transparent);
+  animation: fog-top 1ms linear both, fog-bottom 1ms linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0px 100000px, calc(100% - 100000px) 100%;
+  /* Keeps the row chosen with the arrow keys out of the fog. */
+  scroll-padding-block: var(--fog-size, 32px);
+}
+
+/* The heading of the section that a dragged chat can go to. In a long list it stays at the edge. The sidebar lets the
+   desktop through, so the heading has a ground of its own only while it lies over the rows. */
+@utility drop-heading {
+  position: sticky;
+  inset-block: 0;
+  z-index: 1;
+  container-type: scroll-state;
+  &::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 8px; }
+  @container scroll-state((stuck: top) or (stuck: bottom)) {
+    &::before { background: var(--raised); box-shadow: var(--float); }
+  }
+}
+
+/* Messages away from the screen keep their size but are not drawn. */
+@utility offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
+@layer components {
+  .markdown {
+    overflow-wrap: break-word;
+    line-height: 1.6;
+    display: flow-root;
+
+    > * > :first-child { margin-top: 0; }
+    > * > :last-child { margin-bottom: 0; }
+    > * + * { margin-top: 0.8em; }
+    p, ul, ol, blockquote, pre, table, details { margin: 0.8em 0; }
+    h1, h2, h3, h4, h5, h6 { margin: 1.4em 0 0.5em; font-weight: 650; line-height: 1.3; }
+    h1 { font-size: 1.45em; }
+    h2 { font-size: 1.25em; }
+    h3 { font-size: 1.1em; }
+    ul, ol { padding-left: 1.6em; }
+    ul { list-style: disc; }
+    ol { list-style: decimal; }
+    li { margin: 0.3em 0; }
+    li::marker { color: var(--muted); }
+    li > ul, li > ol, li > p { margin: 0.3em 0; }
+    li:has(> input[type='checkbox']) { list-style: none; margin-left: -1.4em; }
+    input[type='checkbox'] { margin-right: 0.5em; }
+    a { color: inherit; font-weight: 500; text-decoration: underline 1.5px; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 3px; cursor: pointer; }
+    :is(h1, h2, h3, h4, h5, h6, strong, th) a { font-weight: inherit; }
+    a:hover { text-decoration-color: currentColor; }
+    a[data-source] {
+      display: inline-block;
+      padding: 0 0.65em;
+      border-radius: 99px;
+      background: light-dark(#0000000d, #00000080);
+      color: var(--muted);
+      font-size: 0.85em;
+      font-weight: 400;
+      text-decoration: none;
+      white-space: nowrap;
+      &:hover { color: var(--text); }
+    }
+    a[data-source='icon'] {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      max-width: min(100%, 24em);
+      padding: 0 0.65em 0 0.45em;
+      background: var(--hover);
+      line-height: 1.55;
+      vertical-align: -0.12em;
+      &:hover { background: var(--press); }
+      > span { overflow: hidden; text-overflow: ellipsis; }
+    }
+    strong { font-weight: 650; }
+    blockquote { padding-left: 1em; border-left: 2px solid var(--line); color: var(--muted); }
+    hr, pre { clear: both; }
+    hr { margin: 1.6em 0; border-color: var(--line); }
+    .text-icon { display: inline-block; vertical-align: -0.22em; }
+    img { max-width: 100%; border-radius: 10px; }
+    summary { cursor: pointer; }
+    :not(pre) > code { padding: 0.15em 0.35em; border-radius: 5px; background: var(--hover); font: 0.9em var(--font-mono); }
+    kbd { padding: 0.1em 0.4em; border: 1px solid var(--line); border-radius: 5px; font: 0.85em var(--font-mono); }
+    .katex-display { overflow: auto hidden; padding: 0.2em 0; }
+  }
+
+  /* Lies invisibly over a drawn page of a PDF, so that its text can be selected. The sizes come from pdf.js. */
+  .pdf-text {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    user-select: text;
+    --min-font-size: 1;
+    :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+    > :not(.markedContent), .markedContent span:not(.markedContent) {
+      font-size: calc(var(--total-scale-factor) * var(--font-height, 0));
+      transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1));
+    }
+    .markedContent { display: contents; }
+    ::selection { background: #0a6ae04d; }
+  }
+
+  .code {
+    color: light-dark(#24292f, #d8dbe0);
+    .hljs-comment, .hljs-quote { color: light-dark(#6a737d, #8b949e); }
+    .hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag { color: light-dark(#b02a5b, #ff8fa8); }
+    .hljs-string, .hljs-regexp, .hljs-addition, .hljs-template-tag { color: light-dark(#1a6a35, #93d6a0); }
+    .hljs-number, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-symbol, .hljs-bullet { color: light-dark(#0b5cad, #86bdff); }
+    .hljs-title, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-selector-class { color: light-dark(#6a3fb5, #cba6ff); }
+    .hljs-type, .hljs-built_in, .hljs-meta { color: light-dark(#8f4b00, #f0b77a); }
+    .hljs-deletion { color: var(--danger); }
+    .hljs-emphasis { font-style: italic; }
+    .hljs-strong { font-weight: 650; }
+  }
+}
