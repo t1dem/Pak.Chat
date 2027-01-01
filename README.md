@@ -79,4 +79,15 @@ cp -R dist/mac-arm64/Pak.Chat.app /Applications/
 
 The source code is licensed under the [MIT License](./LICENSE). The app also includes [ffmpeg](https://ffmpeg.org) (LGPL 2.1), [dav1d](https://code.videolan.org/videolan/dav1d) (BSD 2-Clause) and TinyASR (Apache 2.0) under their own licenses.
 
+## Trademarks and forks
+
+The MIT license applies **only to the source code**. It does not cover the Pak.Chat name, wordmark or app icon.
+
+If you publish a fork or your own build:
+
+- **Use your own branding.** Replace the Pak.Chat name, wordmark and icon.
+- **Say that your project is unofficial** and not made or endorsed by the author of Pak.Chat.
+
+See [TRADEMARK.md](./TRADEMARK.md) for the full policy.
+
 Pak.Chat is not made or endorsed by Anthropic or OpenAI.
