@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AppEvent, Draft, FileRef, ModelChoice, NewFile, Preferences, Profile, Provider, Versions, Workspace } from '@shared/types'
+import type { Arrangement, AppEvent, Draft, FileRef, ModelChoice, NewFile, Preferences, Profile, Provider, Versions, Workspace } from '@shared/types'
 import type { PhotoBrowser } from './chat/photos'
 import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
@@ -142,6 +142,7 @@ export function createApp(options: Options) {
     unqueue: (chatId: string, id: string) => workspace().chats.unqueue(chatId, id),
     rename: (chatId: string, title: string) => workspace().chats.rename(chatId, title),
     setPinned: (chatId: string, pinned: boolean) => workspace().chats.setPinned(chatId, pinned),
+    arrange: (arrangement: Arrangement) => workspace().chats.arrange(arrangement),
     setArchived: (chatId: string, archived: boolean) => workspace().chats.setArchived(chatId, archived),
     deleteChat: (chatId: string) => workspace().chats.delete(chatId),
     search: (query: string) => workspace().chats.search(query),

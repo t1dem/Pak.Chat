@@ -1,4 +1,4 @@
-import type {
+import type { Arrangement,
   AppEvent, ChatSummary, ChatView, Draft, FileRef, Message, ModelChoice, Provider, QueuedMessage,
 } from '@shared/types'
 import { chatId as chatIdPattern, draftSchema } from '@shared/types'
@@ -81,6 +81,8 @@ export function createChats(options: Options) {
     const chat = store.summary(chatId)
     return chat && { ...chat, running: runs.has(chatId) }
   }
+
+  const list = (): ChatSummary[] => store.chats().map((chat) => ({ ...chat, running: runs.has(chat.id) }))
 
   /** Puts titles in place of the ids of chats, which say nothing about the subject. */
   const withTitles = (text: string) => text.split(chatIdPattern).map((piece, index) => (index % 2 ? store.chat(piece.toLowerCase())?.title ?? piece : piece)).join('')
@@ -515,7 +517,7 @@ export function createChats(options: Options) {
   const queued = (chatId: string, id: string) => store.queue(chatId).items.find((item) => item.id === id)
 
   const chats = {
-    list: () => store.chats().map((chat) => ({ ...chat, running: runs.has(chat.id) })),
+    list,
     view,
     search: store.search,
     hasRuns: () => runs.size > 0,
@@ -657,6 +659,10 @@ export function createChats(options: Options) {
     setPinned(chatId: string, pinned: boolean) {
       store.setPinned(chatId, pinned)
       emitChat(chatId)
+    },
+    arrange(arrangement: Arrangement) {
+      store.arrange(arrangement)
+      emit({ type: 'chats', chats: list() })
     },
     setArchived(chatId: string, archived: boolean) {
       store.setArchived(chatId, archived)

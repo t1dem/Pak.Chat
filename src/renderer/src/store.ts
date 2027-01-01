@@ -1,9 +1,9 @@
-import type { AppEvent, ChatView, Comment, Draft, FileRef, ModelChoice, Provider, Versions, Workspace } from '@shared/types'
+import type { AppEvent, Arrangement, ChatView, Comment, Draft, FileRef, ModelChoice, Provider, Versions, Workspace } from '@shared/types'
 import { everyChat, providers } from '@shared/types'
 import { Archive, type LucideIcon, PinOff } from 'lucide-react'
 import { create } from 'zustand'
 import { api } from './api'
-import { sortIntoSections } from './chat-list'
+import { arrangementOf, sortIntoSections } from './chat-list'
 import { slideProfiles } from './slide'
 
 const emptyDraft: Draft = { text: '', files: [], comments: [] }
@@ -237,8 +237,18 @@ export function archive(chatId: string) {
 }
 
 export async function setPinned(chatId: string, pinned: boolean) {
+  const before = arrangementOf(get().chats)
   await api.setPinned(chatId, pinned)
-  if (!pinned) showToast(PinOff, 'Chat unpinned', () => void api.setPinned(chatId, true))
+  if (!pinned) showUnpinned(before)
+}
+
+const showUnpinned = (before: Arrangement) => showToast(PinOff, 'Chat unpinned', () => void api.arrange(before))
+
+/** Keeps what dragging a chat has changed. */
+export async function arrange(next: Arrangement) {
+  const before = arrangementOf(get().chats)
+  await api.arrange(next)
+  if (next.pinned.length < before.pinned.length) showUnpinned(before)
 }
 
 export function stepChat(step: 1 | -1) {
@@ -282,6 +292,8 @@ function receive(event: AppEvent) {
   switch (event.type) {
     case 'chat':
       return set(({ chats }) => ({ chats: [...chats.filter((chat) => chat.id !== event.chat.id), event.chat] }))
+    case 'chats':
+      return set({ chats: event.chats })
     case 'chatRemoved':
       if (get().chatId === event.id) {
         dropDraftTimer()

@@ -92,12 +92,19 @@ export type ChatSummary = {
   isBranch: boolean
   /** Of the model chosen last. */
   provider?: Provider
+  created: number
   updated: number
-  pinned: boolean
+  /** Only on pinned chats. The latest one stands first. */
+  pinnedAt?: number
+  /** Set on the other chats once they are sorted by hand. The highest one stands first. */
+  position?: number
   archived: boolean
   unread: boolean
   running: boolean
 }
+
+/** The ids of the pinned chats and of the others, in order. Without `others`, those are sorted by activity. */
+export type Arrangement = { pinned: string[]; others?: string[] }
 
 export type Queue = { items: QueuedMessage[]; held: boolean }
 
@@ -227,6 +234,7 @@ export type Versions = { app: string; tools: Partial<Record<Provider, string>> }
 
 export type AppEvent =
   | { type: 'chat'; chat: ChatSummary }
+  | { type: 'chats'; chats: ChatSummary[] }
   | { type: 'chatRemoved'; id: string }
   | { type: 'view'; view: ChatView }
   | { type: 'message'; chatId: string; message: Message }

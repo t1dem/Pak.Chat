@@ -2,10 +2,10 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { type ChatFilter, type ChatSummary, everyChat } from '@shared/types'
 import { Archive, ArchiveRestore, Check, ChevronRight, Copy, Ellipsis, GitBranch, ListFilter, Pencil, Pin, PinOff, Search, Settings, Trash2 } from 'lucide-react'
-import { memo, type PointerEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { useChatDrag } from './chat-drag'
-import { sortIntoSections } from './chat-list'
+import { arrangementOf, isSortedByHand, sectionsWith, sortIntoSections } from './chat-list'
 import { ProfileBar, useProfileSwipe } from './Profiles'
 import { DeleteChat } from './DeleteChat'
 import { archive, openChat, setPinned, showToast, useStore } from './store'
@@ -33,13 +33,16 @@ export function Sidebar() {
   }, [])
 
   const { drag, grab } = useChatDrag(list)
-  // Over the other section, the dragged chat is already shown in the place it would get.
-  const shown = drag?.isOver ? chats.map((chat) => (chat.id === drag.chat.id ? { ...chat, pinned: !drag.chat.pinned } : chat)) : chats
-  const goal = drag && (drag.chat.pinned ? 'chats' : 'pinned')
-  const { pinned, groups, hasChats } = sortIntoSections(shown, filter)
-  // The heading stays when nothing matches, as the filter in it is the way back. During a drag, both are there to drop on.
+  const dragged = drag?.chat.id
+  // The dragged chat already stands where it would land.
+  const place = drag?.place
+  const { pinned, groups, hasChats } = useMemo(
+    () => (dragged && place ? sectionsWith(chats, filter, dragged, place) : sortIntoSections(chats, filter)),
+    [chats, filter, dragged, place],
+  )
+  // The heading stays when nothing matches, as the filter in it is the way back. During a drag, it is also there to drop on.
   const sections = [
-    ...(pinned.length || drag ? [{ id: 'pinned' as const, name: 'Pinned', groups: [{ name: undefined, chats: pinned }] }] : []),
+    ...(pinned.length || drag?.chat.pinnedAt !== undefined ? [{ id: 'pinned' as const, name: 'Pinned', groups: [{ name: undefined, chats: pinned }] }] : []),
     ...(hasChats || drag ? [{ id: 'chats' as const, name: 'Chats', groups }] : []),
   ]
 
@@ -69,12 +72,8 @@ export function Sidebar() {
       </button>
       <div
         ref={list}
-        className={cx(
-          'fog flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2 [view-transition-name:chats]',
-          // Otherwise the list scrolls along with the dragged row, which has the focus, when it changes its place.
-          drag && '[overflow-anchor:none]',
-          goal === 'pinned' && '[--fog-top-size:0px]', goal === 'chats' && '[--fog-bottom-size:0px]',
-        )}
+        // Without the last one, the list would scroll along with the dragged row, which has the focus.
+        className={cx('fog flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2 [view-transition-name:chats]', drag && '[overflow-anchor:none]')}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
           const rows = [...(list.current?.querySelectorAll<HTMLElement>('[data-chat]') ?? [])]
@@ -90,17 +89,14 @@ export function Sidebar() {
         {sections.flatMap(({ id, name, groups }) => {
           const isFolded = folded.includes(id)
           return [
-            <div
-              key={id}
-              data-section={id}
-              className={cx('group/heading flex h-7 shrink-0 items-center not-first:mt-3', goal === id && 'drop-heading')}
-            >
+            <div key={id} className="group/heading flex h-7 shrink-0 items-center not-first:mt-3">
               <button
                 type="button"
                 aria-expanded={!isFolded}
                 className={cx(
                   'flex h-full min-w-0 flex-1 items-center gap-1 rounded-lg px-2.5 text-left text-xs font-medium transition-colors group-hover/heading:text-text',
-                  goal === id && drag?.isOver ? 'bg-hover text-text' : 'text-muted',
+                  // A folded section has no row to show that the chat goes there.
+                  isFolded && id === place?.section ? 'bg-hover text-text' : 'text-muted',
                 )}
                 onClick={() => api.updatePreferences({ foldedSections: isFolded ? folded.filter((other) => other !== id) : [...folded, id] })}
               >
@@ -117,7 +113,7 @@ export function Sidebar() {
                   chat={chat}
                   isOpen={chat.id === chatId}
                   isRenaming={chat.id === renamed}
-                  isDragged={chat.id === drag?.chat.id}
+                  isDragged={chat.id === dragged}
                   onGrab={grab}
                   onRename={setRenamed}
                   onDelete={askToDelete}
@@ -139,7 +135,11 @@ export function Sidebar() {
         onDoubleClick={() => api.updatePreferences({ sidebarWidth: 240 })}
       />
       {drag && (
-        <div className={cx(surface, 'pointer-events-none fixed z-50 flex h-8 items-center rounded-lg px-2.5')} style={drag.box}>
+        <div
+          className={cx(surface, 'pointer-events-none fixed z-50 flex h-8 items-center gap-2 px-2.5', drag.isLanding && 'transition-[left,top,opacity] duration-160 ease-out')}
+          style={drag.box}
+        >
+          <ChatMarks chat={drag.chat} isPinned={drag.place.section === 'pinned'} />
           <span className="fade-end flex-1">{drag.chat.title}</span>
         </div>
       )}
@@ -149,6 +149,7 @@ export function Sidebar() {
 }
 
 function FilterMenu({ filter }: { filter: ChatFilter }) {
+  const chats = useStore((state) => state.chats)
   const change = (next: Partial<ChatFilter>) => void api.updatePreferences({ chatFilter: { ...filter, ...next } })
   // While the list is not the usual one, the button stays in view to say why.
   const isActive = filter.status !== everyChat.status || filter.group !== everyChat.group
@@ -173,8 +174,24 @@ function FilterMenu({ filter }: { filter: ChatFilter }) {
           name="Group by" value={filter.group} onChange={(group) => change({ group })}
           options={[{ value: 'none', name: 'None' }, { value: 'date', name: 'Date' }, { value: 'provider', name: 'Provider' }]}
         />
+        <MenuChoice
+          name="Sort by" value={isSortedByHand(chats) ? 'manual' : 'activity'} onChange={(sort) => api.arrange(arrangementOf(chats, sort === 'manual'))}
+          options={[{ value: 'activity', name: 'Activity' }, { value: 'manual', name: 'Manual' }]}
+        />
       </MenuPopup>
     </Menu.Root>
+  )
+}
+
+function ChatMarks({ chat, isPinned }: { chat: ChatSummary; isPinned: boolean }) {
+  /** Archived chats stand among the others, so they need a mark. */
+  const isMixed = useStore((state) => state.settings.chatFilter.status === 'all')
+  return (
+    <>
+      {chat.archived && isMixed && <Archive size={13} className="text-muted" aria-label="Archived" />}
+      {isPinned && !chat.archived && <Pin size={13} className="text-muted" aria-label="Pinned" />}
+      {chat.isBranch && <GitBranch size={13} className="text-muted" aria-label="Branch" />}
+    </>
   )
 }
 
@@ -188,11 +205,10 @@ const ChatRow = memo(function ChatRow({ chat, isOpen, isRenaming, isDragged, onG
   onRename: (chatId: string | undefined) => void
   onDelete: (chat: ChatSummary) => void
 }) {
-  /** Archived chats stand among the others, so they need a mark. */
-  const isMixed = useStore((state) => state.settings.chatFilter.status === 'all')
+  const isPinned = chat.pinnedAt !== undefined
   // The pointer menu and the button show the same list, in the parts of two different components.
   const actions = [
-    ...(chat.archived ? [] : [{ icon: chat.pinned ? PinOff : Pin, name: chat.pinned ? 'Unpin' : 'Pin', run: () => setPinned(chat.id, !chat.pinned) }]),
+    ...(chat.archived ? [] : [{ icon: isPinned ? PinOff : Pin, name: isPinned ? 'Unpin' : 'Pin', run: () => void setPinned(chat.id, !isPinned) }]),
     { icon: Pencil, name: 'Rename', run: () => onRename(chat.id) },
     { icon: Copy, name: 'Copy ID', run: () => void navigator.clipboard.writeText(chat.id).then(() => showToast(Check, 'Chat ID copied')) },
     chat.archived
@@ -200,13 +216,7 @@ const ChatRow = memo(function ChatRow({ chat, isOpen, isRenaming, isDragged, onG
       : { icon: Archive, name: 'Archive', run: () => archive(chat.id) },
   ]
 
-  const icons = (
-    <>
-      {chat.archived && isMixed && <Archive size={13} className="text-muted" aria-label="Archived" />}
-      {chat.pinned && !chat.archived && <Pin size={13} className="text-muted" aria-label="Pinned" />}
-      {chat.isBranch && <GitBranch size={13} className="text-muted" aria-label="Branch" />}
-    </>
-  )
+  const icons = <ChatMarks chat={chat} isPinned={isPinned} />
 
   if (isRenaming) {
     return (
@@ -222,7 +232,7 @@ const ChatRow = memo(function ChatRow({ chat, isOpen, isRenaming, isDragged, onG
 
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger className={cx('group/chat relative flex h-8 shrink-0 items-center rounded-lg', isOpen ? 'bg-press' : 'hover:bg-hover has-data-popup-open:bg-hover data-popup-open:bg-hover', isDragged && 'opacity-40')}>
+      <ContextMenu.Trigger className={cx('group/chat relative flex h-8 shrink-0 items-center rounded-lg', isDragged ? 'bg-hover *:opacity-0' : isOpen ? 'bg-press' : 'hover:bg-hover has-data-popup-open:bg-hover data-popup-open:bg-hover')}>
         <button
           type="button"
           data-chat={chat.id}

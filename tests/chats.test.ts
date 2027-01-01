@@ -257,3 +257,17 @@ test('a file the app can’t read comes as a path, with a terminal to open it', 
   expect(app.last().options.disk).toEqual({ files: '/files', programs: '/programs', work: '/work' })
   expect(app.last().sent[0]?.text).toContain('[File: site.zip, at /files/f]')
 })
+
+test('an arrangement is kept, and can be dropped again', () => {
+  const store = createStore(openDatabase(':memory:'))
+  const [a, b, c] = [store.createChat('a'), store.createChat('b'), store.createChat('c')]
+  const places = () => [a, b, c].map((id) => [store.summary(id)?.pinnedAt !== undefined, store.summary(id)?.position !== undefined])
+  store.arrange({ pinned: [c], others: [b, a] })
+  expect(places()).toEqual([[false, true], [false, true], [true, false]])
+  expect(store.summary(b)?.position).toBeGreaterThan(store.summary(a)?.position ?? Infinity)
+  // Unpinned in a list sorted by hand, it comes first.
+  store.setPinned(c, false)
+  expect(store.summary(c)?.position).toBeGreaterThanOrEqual(store.summary(b)?.position ?? Infinity)
+  store.arrange({ pinned: [] })
+  expect(places()).toEqual([[false, false], [false, false], [false, false]])
+})

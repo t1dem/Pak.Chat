@@ -147,25 +147,12 @@ aside::view-transition-new(chats) { animation: chats-in 180ms 70ms ease-out both
 
 /* A list fades out at the end where there is more to scroll to. Without anything to scroll, the animations do not run. */
 @utility fog {
-  mask-image: linear-gradient(transparent, #000 min(var(--fog-top), var(--fog-top-size, var(--fog-size, 32px))), #000 calc(100% - min(var(--fog-bottom), var(--fog-bottom-size, var(--fog-size, 32px)))), transparent);
+  mask-image: linear-gradient(transparent, #000 min(var(--fog-top), var(--fog-size, 32px)), #000 calc(100% - min(var(--fog-bottom), var(--fog-size, 32px))), transparent);
   animation: fog-top 1ms linear both, fog-bottom 1ms linear both;
   animation-timeline: scroll(self);
   animation-range: 0px 100000px, calc(100% - 100000px) 100%;
   /* Keeps the row chosen with the arrow keys out of the fog. */
   scroll-padding-block: var(--fog-size, 32px);
-}
-
-/* The heading of the section that a dragged chat can go to. In a long list it stays at the edge. The sidebar lets the
-   desktop through, so the heading has a ground of its own only while it lies over the rows. */
-@utility drop-heading {
-  position: sticky;
-  inset-block: 0;
-  z-index: 1;
-  container-type: scroll-state;
-  &::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 8px; }
-  @container scroll-state((stuck: top) or (stuck: bottom)) {
-    &::before { background: var(--raised); box-shadow: var(--float); }
-  }
 }
 
 /* Messages away from the screen keep their size but are not drawn. */

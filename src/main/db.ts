@@ -60,6 +60,7 @@ const migrations = [
   create table kv (key text primary key, value text not null) strict;
   create virtual table search using fts5(text, chat_id unindexed, message_id unindexed, tokenize='trigram');
   `,
+  'alter table chats add column position integer;',
 ]
 
 export function openDatabase(path: string) {

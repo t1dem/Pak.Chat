@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite'
-import {
+import { type Arrangement,
   choiceSchema, draftSchema, fileSchema, messageStates, messageText, partSchema, providerSchema,
   type ChatSummary, type Draft, type FileRef, type Message, type ModelChoice, type Provider, type Queue,
   type QueuedMessage, type SearchResult,
@@ -68,8 +68,10 @@ export function createStore(db: DatabaseSync) {
     title: String(row.title),
     isBranch: row.is_branch === 1,
     provider: json(choiceSchema, row.choice)?.provider,
+    created: number(row.created),
     updated: number(row.updated),
-    pinned: row.pinned_at !== null,
+    pinnedAt: row.pinned_at === null ? undefined : number(row.pinned_at),
+    position: row.position === null ? undefined : number(row.position),
     archived: row.archived_at !== null,
     unread: row.unread === 1,
   })
@@ -165,8 +167,20 @@ export function createStore(db: DatabaseSync) {
       sql('update chats set title = ?, titled = ? where id = ?').run(title, titled ? 1 : 0, id),
     setChoice: (id: string, choice: ModelChoice) =>
       sql('update chats set choice = ? where id = ?').run(JSON.stringify(choice), id),
-    setPinned: (id: string, pinned: boolean) =>
-      sql('update chats set pinned_at = ? where id = ?').run(pinned ? Date.now() : null, id),
+    /** In a list sorted by hand, an unpinned chat comes first, as a new one does. */
+    setPinned(id: string, pinned: boolean) {
+      const now = Date.now()
+      if (pinned) sql('update chats set pinned_at = ? where id = ?').run(now, id)
+      else sql('update chats set pinned_at = null, position = case when exists (select 1 from chats where position is not null) then ? end where id = ?').run(now, id)
+    },
+    arrange: ({ pinned, others = [] }: Arrangement) =>
+      store.transaction(() => {
+        const now = Date.now()
+        // An archived chat is not in the list of pinned ones, but comes back to it.
+        sql('update chats set position = null, pinned_at = case when archived_at is null then null else pinned_at end').run()
+        for (const [index, id] of pinned.entries()) sql('update chats set pinned_at = ? where id = ?').run(now - index, id)
+        for (const [index, id] of others.entries()) sql('update chats set position = ? where id = ?').run(now - index, id)
+      }),
     setArchived: (id: string, archived: boolean) =>
       sql('update chats set archived_at = ? where id = ?').run(archived ? Date.now() : null, id),
     setUnread: (id: string, unread: boolean) =>
