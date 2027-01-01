@@ -1,15 +1,12 @@
 import { Menu } from '@base-ui/react/menu'
 import { type ClaudeSignIn, type Provider, providerNames, toolNames } from '@shared/types'
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from './api'
 import { isHidden, useStore } from './store'
 import { Button, cx, menuItem, MenuPopup, ProviderLogo, Spinner, SureButton } from './ui/kit'
 
-const installPages: Record<Provider, string> = {
-  claude: 'https://code.claude.com/docs/en/setup',
-  chatgpt: 'https://github.com/openai/codex#quickstart',
-}
+const makers: Record<Provider, string> = { claude: 'Anthropic', chatgpt: 'OpenAI' }
 
 const claudeSignIns: { method: ClaudeSignIn; name: string; detail: string }[] = [
   { method: 'claudeai', name: 'Claude subscription', detail: 'Use a Pro, Max, Team or Enterprise plan.' },
@@ -32,6 +29,8 @@ const ClaudeSignInMenu = () => (
     </MenuPopup>
   </Menu.Root>
 )
+
+const megabytes = (size: number) => Math.round(size / 1e6)
 
 const planName = (plan: string) => plan[0]?.toUpperCase() + plan.slice(1).replaceAll('_', ' ')
 
@@ -57,12 +56,39 @@ function Email({ email }: { email: string }) {
 /** One provider: who is signed in, or what it takes to sign in. */
 export function AccountRow({ provider }: { provider: Provider }) {
   const { status, error } = useStore((state) => state.accounts[provider])
+  const install = useStore((state) => state.installs[provider])
   const name = providerNames[provider]
+  const tool = toolNames[provider]
+  const isMissing = status.state === 'notInstalled'
+
+  // The user may have installed it in the terminal.
+  useEffect(() => {
+    if (!isMissing) return
+    const check = () => void api.refreshAccount(provider)
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [isMissing, provider])
 
   const detail = () => {
+    if (isMissing && install?.state === 'loading') {
+      const { received, size } = install
+      if (!size) return `Installing ${tool}…`
+      return (
+        <span className="relative block tabular-nums">
+          Installing {tool} · {megabytes(received)} of {megabytes(size)} MB
+          {/* Below the line without a height of its own, so that the rows stay where they are. */}
+          <span className="absolute inset-x-0 top-full mt-1 h-1 overflow-hidden rounded-full bg-press">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${(received / size) * 100}%` }} />
+          </span>
+        </span>
+      )
+    }
+    if (isMissing && install?.state === 'failed') {
+      return <span className="text-warning">{install.isFull ? `There isn’t enough free space for ${tool}.` : `${tool} couldn’t be downloaded. Check your connection.`}</span>
+    }
     switch (status.state) {
       case 'checking': return 'Checking…'
-      case 'notInstalled': return `Needs ${toolNames[provider]}, which is not installed.`
+      case 'notInstalled': return error ? <span className="text-warning">{error}</span> : `Needs ${tool}, a program by ${makers[provider]}.`
       case 'signedOut': return error ? <span className="text-warning">{error}</span> : 'Not signed in'
       case 'signingIn': return status.page ? 'Finish in your browser.' : 'Opening your browser…'
       case 'signedIn': {
@@ -77,12 +103,8 @@ export function AccountRow({ provider }: { provider: Provider }) {
     switch (status.state) {
       case 'checking': return <Spinner size={16} />
       case 'notInstalled':
-        return (
-          <>
-            <Button onClick={() => api.refreshAccount(provider)}>Check again</Button>
-            <Button kind="main" onClick={() => window.open(installPages[provider])}>How to install</Button>
-          </>
-        )
+        if (install?.state === 'loading') return <Button onClick={() => api.cancelInstall(provider)}>Cancel</Button>
+        return <Button kind="main" onClick={() => api.installTool(provider)}>{install ? 'Try again' : error ? 'Install again' : 'Install'}</Button>
       case 'signedOut':
         if (provider === 'claude') return <ClaudeSignInMenu />
         return <Button kind="main" onClick={() => api.signIn(provider)}>Sign in</Button>

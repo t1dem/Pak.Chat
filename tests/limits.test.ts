@@ -14,7 +14,7 @@ const saved = new Map<string, unknown>()
 const answers: Record<string, unknown> = {}
 
 const start = () => createAccounts({
-  folders: { work: '', claude: '', codex: '', programs: '' },
+  folders: { work: '', claude: '', codex: '', programs: '', own: () => undefined },
   codex: {
     threads: new Map(),
     request: async (method, _params, schema) => {

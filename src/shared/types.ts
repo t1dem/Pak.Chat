@@ -150,6 +150,9 @@ export type ClaudeSignIn = 'claudeai' | 'console' | 'sso'
 export const usageLimitSchema = z.object({ label: z.string(), usedPercent: z.number(), resetsAt: z.number().optional() })
 export type UsageLimit = z.infer<typeof usageLimitSchema>
 
+/** Programs of providers that are being installed, or couldn't be. The size is missing until the download starts. */
+export type Installs = Partial<Record<Provider, { state: 'loading'; received: number; size?: number } | { state: 'failed'; isFull: boolean }>>
+
 export type Account = {
   status: AccountStatus
   models: ModelInfo[]
@@ -221,6 +224,7 @@ export type Workspace = {
   lastChoice?: ModelChoice
   newDraft?: Draft
   speech: SpeechStates
+  installs: Installs
   /** The languages the user reads, the best one first. */
   systemLanguages: string[]
 }
@@ -265,6 +269,7 @@ export type AppEvent =
   | { type: 'accounts'; accounts: Accounts }
   | { type: 'settings'; settings: Settings }
   | { type: 'speech'; speech: SpeechStates }
+  | { type: 'installs'; installs: Installs }
   | { type: 'command'; command: Command }
 
 /** Names a model that is no longer offered, such as "GPT-6 Luna" for `gpt-6-luna`. */

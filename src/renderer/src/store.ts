@@ -54,6 +54,7 @@ export const useStore = create<State>(() => ({
   draft: emptyDraft,
   shownPhotos: [],
   speech: {},
+  installs: {},
   systemLanguages: [],
 }))
 
@@ -322,6 +323,7 @@ function receive(event: AppEvent) {
     case 'accounts': return set({ accounts: event.accounts })
     case 'settings': return set({ settings: event.settings })
     case 'speech': return set({ speech: event.speech })
+    case 'installs': return set({ installs: event.installs })
     case 'command': return run(event.command)
   }
 }

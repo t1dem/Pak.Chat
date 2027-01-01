@@ -18,6 +18,7 @@ import { createUsage, type Prices, type Spent } from './usage'
 type Options = {
   folder: string
   programs: string
+  ownTool: ToolFolders['own']
   tools: ToolsServer
   followUp: () => 'steer' | 'queue'
   readsOtherChats: () => boolean
@@ -29,8 +30,8 @@ type Options = {
 }
 
 /** Everything that belongs to one profile: its chats, files and sign-ins. */
-export function openWorkspace({ folder, programs, tools, followUp, readsOtherChats, isViewing, openPage, emit, onRunningChange, prices }: Options) {
-  const folders: ToolFolders = { work: join(folder, 'empty'), claude: join(folder, 'claude'), codex: join(folder, 'codex'), programs }
+export function openWorkspace({ folder, programs, ownTool, tools, followUp, readsOtherChats, isViewing, openPage, emit, onRunningChange, prices }: Options) {
+  const folders: ToolFolders = { work: join(folder, 'empty'), claude: join(folder, 'claude'), codex: join(folder, 'codex'), programs, own: ownTool }
   for (const path of [folders.work, folders.claude, folders.codex, join(folder, 'files')]) mkdirSync(path, { recursive: true })
 
   const db = openDatabase(join(folder, 'chats.db'))

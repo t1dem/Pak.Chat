@@ -17,6 +17,7 @@ export const darwin: Platform = {
     join(home, '.bun/bin'), join(home, '.npm-global/bin'),
   ],
   toolFile: (name) => name,
+  codexTarget: `${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-apple-darwin`,
   privateFolders: ['/Volumes', '/private/tmp', '/private/var/folders'],
   builtIn: `bsdtar unpacks zip, 7z, rar, iso and tar. textutil turns old Word documents into text. sips converts pictures. perl runs scripts. osascript opens a PDF with its password, prints its text and draws pages: \`${drawPdf}\`. ${developerTools}`,
   window: {

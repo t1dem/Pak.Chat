@@ -9,18 +9,25 @@ const commands: Record<Provider, string> = { claude: 'claude', chatgpt: 'codex' 
 /**
  * The folders a profile gives to the providers' programs. They keep the sign-in there themselves.
  * `programs` is the same for all: what comes with the app for a model to use in its terminal.
+ * `own` finds the copy of a provider's program that this app has installed.
  */
-export type ToolFolders = { work: string; claude: string; codex: string; programs: string }
+export type ToolFolders = {
+  work: string
+  claude: string
+  codex: string
+  programs: string
+  own: (provider: Provider) => string | undefined
+}
 
 export class NotInstalled extends Error {
   override message = 'not installed'
 }
 
-function find(provider: Provider) {
-  const folders = [...platform.toolFolders, ...(process.env.PATH ?? '').split(delimiter)]
-  for (const folder of folders) {
-    if (!folder) continue
-    const path = join(folder, platform.toolFile(commands[provider]))
+/** The app's own copy comes first: it is there only because the user had none, or one that didn't start. */
+function find(provider: Provider, { own }: ToolFolders) {
+  const folders = [...platform.toolFolders, ...(process.env.PATH ?? '').split(delimiter)].filter(Boolean)
+  for (const path of [own(provider), ...folders.map((folder) => join(folder, platform.toolFile(commands[provider])))]) {
+    if (!path) continue
     try {
       accessSync(path, constants.X_OK)
       return path
@@ -28,7 +35,7 @@ function find(provider: Provider) {
   }
 }
 
-export const isInstalled = (provider: Provider) => find(provider) !== undefined
+export const isInstalled = (provider: Provider, folders: ToolFolders) => find(provider, folders) !== undefined
 
 function environment(folders: ToolFolders) {
   // An inherited API key would silently bill the user instead of using their plan.
@@ -41,6 +48,8 @@ function environment(folders: ToolFolders) {
     // 5-hour limit about twice as fast for the same tokens: github.com/anthropics/claude-code/issues/97074
     CLAUDE_CODE_ENTRYPOINT: 'aichat',
     CODEX_HOME: folders.codex,
+    // Its own update would go to the user's home folder. The app updates this copy itself.
+    ...(folders.own('claude') && { DISABLE_AUTOUPDATER: '1' }),
   }
 }
 
@@ -67,7 +76,7 @@ export class Tool {
     private readonly handlers: { line: (line: string) => void; end: (error: string) => void },
     extra: NodeJS.ProcessEnv = {},
   ) {
-    const path = find(provider)
+    const path = find(provider, folders)
     if (!path) throw new NotInstalled()
     this.process = spawn(path, args, { cwd: folders.work, env: { ...environment(folders), ...extra }, windowsHide: true })
     running.add(this)

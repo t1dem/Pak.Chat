@@ -6,8 +6,8 @@ type Item = { page: SettingsPage; title: string; words?: string }
 
 const items: Item[] = [
   { page: 'accounts', title: 'Accounts', words: 'sign in log in login out email subscription plan' },
-  { page: 'accounts', title: 'Claude', words: 'anthropic console sso limits sign in account email' },
-  { page: 'accounts', title: 'ChatGPT', words: 'openai codex limits sign in account email' },
+  { page: 'accounts', title: 'Claude', words: 'anthropic console sso limits sign in account email install claude code' },
+  { page: 'accounts', title: 'ChatGPT', words: 'openai codex limits sign in account email install' },
   { page: 'usage', title: 'Usage', words: 'cost tokens money price spending statistics' },
   { page: 'profiles', title: 'Profiles', words: 'new profile name icon switch' },
   { page: 'chat', title: 'Chat' },

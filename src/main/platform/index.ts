@@ -6,6 +6,8 @@ export type Platform = {
   /** Where the providers' programs are usually installed. Apps don't get the shell's PATH. */
   toolFolders: string[]
   toolFile: (name: string) => string
+  /** What OpenAI calls this system and processor in its downloads. */
+  codexTarget: string
   /** Where programs and disks keep what a model must not see, besides the home folder. */
   privateFolders: string[]
   /** Tells a model what every computer with this system has for looking into files. */

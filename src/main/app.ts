@@ -5,6 +5,7 @@ import type { Arrangement, AppEvent, ClaudeSignIn, Draft, FileRef, ModelChoice, 
 import type { PhotoBrowser } from './chat/photos'
 import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
+import { createInstaller } from './installer'
 import { createSettings } from './settings'
 import { createSpeech } from './speech'
 import { createPrices } from './usage'
@@ -30,6 +31,11 @@ export function createApp(options: Options) {
   const settings = createSettings(join(options.folder, 'settings.json'), (current) => options.emit({ type: 'settings', settings: current }))
   const tools = createToolsServer(options.photos)
   const speech = createSpeech(join(options.folder, 'speech'), (states) => options.emit({ type: 'speech', speech: states }))
+  const installer = createInstaller({
+    folder: join(options.folder, 'tools'),
+    onChange: (installs) => options.emit({ type: 'installs', installs }),
+    onInstalled: (provider) => workspaces.forEach(({ accounts }) => void accounts.refresh(provider)),
+  })
   const prices = createPrices(join(options.folder, 'prices.json'))
   const workspaces = new Map<string, OpenWorkspace>()
   let viewed: string | undefined
@@ -43,7 +49,7 @@ export function createApp(options: Options) {
     if (existing) return existing
     const isCurrent = () => settings.current.currentProfile === profileId
     const created = openWorkspace({
-      folder: folder(profileId), programs: options.programs, tools, prices, openPage: options.openPage,
+      folder: folder(profileId), programs: options.programs, ownTool: installer.path, tools, prices, openPage: options.openPage,
       followUp: () => settings.current.followUp,
       readsOtherChats: () => settings.current.readsOtherChats,
       isViewing: (chatId) => isCurrent() && viewed === chatId && options.isWindowActive(),
@@ -74,7 +80,7 @@ export function createApp(options: Options) {
     const { chats, accounts, lastChoice } = workspace()
     return {
       settings: settings.current, chats: chats.list(), accounts: accounts.all, lastChoice: lastChoice(), newDraft: chats.draft(undefined),
-      speech: speech.states, systemLanguages: options.systemLanguages,
+      speech: speech.states, installs: installer.states, systemLanguages: options.systemLanguages,
     }
   }
 
@@ -116,6 +122,8 @@ export function createApp(options: Options) {
     },
 
     // Accounts
+    installTool: installer.install,
+    cancelInstall: installer.cancel,
     signIn: (provider: Provider, method?: ClaudeSignIn) => workspace().accounts.signIn(provider, method),
     cancelSignIn: (provider: Provider) => workspace().accounts.cancelSignIn(provider),
     openSignInPage: (provider: Provider) => workspace().accounts.openSignInPage(provider),
@@ -183,6 +191,7 @@ export function createApp(options: Options) {
       for (const { close } of workspaces.values()) close()
       tools.close()
       speech.close()
+      installer.close()
       settings.flush()
     },
   }

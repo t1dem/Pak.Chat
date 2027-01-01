@@ -16,7 +16,7 @@ const isSignedOut = (error: string) => /not logged in|\/login|log ?in again|unau
 export function explainError(provider: Provider, error: string) {
   const name = providerNames[provider]
   const say = (title: string, advice: string) => ({ text: `${title}\n${advice}`, isSignedOut: false })
-  if (error === 'not installed') return say(`${toolNames[provider]} is not installed`, `${name} answers through it. Settings shows how to install it.`)
+  if (error === 'not installed') return say(`${toolNames[provider]} is not installed`, `${name} answers through it. Install it in Settings.`)
   if (isSignedOut(error)) return { ...say(`You are signed out of ${name}`, 'Sign in again in Settings, then retry.'), isSignedOut: true }
   if (/prompt is too long|context (window|length|limit)|too many total text|maximum context/i.test(error)) {
     return say('This chat is too long for the model', 'Start a new chat, or send the message without its large files.')

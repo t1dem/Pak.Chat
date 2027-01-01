@@ -17,10 +17,7 @@ Version 0.1, for Macs with Apple silicon and macOS 13 or later. There is no down
 
 ## Before you start
 
-Install at least one of these:
-
-- [Claude Code](https://code.claude.com/docs/en/setup) for Claude
-- [Codex](https://github.com/openai/codex#quickstart) for ChatGPT
+Claude answers through [Claude Code](https://code.claude.com/docs/en/setup), and ChatGPT through [Codex](https://github.com/openai/codex#quickstart). If you already have them, the app uses yours. If not, click **Install** next to the account: the app downloads the program from Anthropic or OpenAI, checks it against the checksum they publish and keeps it up to date. It stays in the app's own folder and doesn't touch your terminal.
 
 You sign in from the app, separately from your terminal. For Claude you can use a subscription, an Anthropic Console account (billed at API prices) or your organization's SSO. For ChatGPT you use your ChatGPT account.
 
@@ -54,6 +51,7 @@ Chats, files and settings are in `~/Library/Application Support/AIChat`. The app
 The app connects to the internet for:
 
 - **Answers.** Your messages go to Anthropic or OpenAI through their programs.
+- **Claude Code and Codex.** If the app has installed them, it looks for a new version once a day.
 - **Photos.** A model can search Wikimedia Commons and Openverse, or open a web page in a hidden window to find pictures. Pictures that come from anywhere else load only when you click them.
 - **Site icons.** The icon next to a source comes from Google, which sees the name of the site.
 - **Prices.** The price list for the Usage page comes from models.dev, at most once a day. Your usage is not sent anywhere.

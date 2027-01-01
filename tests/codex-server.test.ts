@@ -26,7 +26,7 @@ vi.mock('../src/main/agents/tool', () => ({
 const { createCodexServer } = await import('../src/main/agents/codex-server')
 
 const onSignInEnd = vi.fn()
-const start = () => createCodexServer({ work: '', claude: '', codex: '', programs: '' }, onSignInEnd)
+const start = () => createCodexServer({ work: '', claude: '', codex: '', programs: '', own: () => undefined }, onSignInEnd)
 const later = () => vi.advanceTimersByTimeAsync(10 * 60_000)
 
 beforeEach(() => {

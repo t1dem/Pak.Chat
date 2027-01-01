@@ -179,14 +179,16 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
   }
 
   const refresh = async (provider: Provider) => {
-    if (!isInstalled(provider)) return update(provider, { status: { state: 'notInstalled' } })
-    if (accounts[provider].status.state !== 'signedIn') update(provider, { status: { state: 'checking' } })
+    // It ends with a check of its own.
+    if (accounts[provider].status.state === 'signingIn') return
+    if (!isInstalled(provider, folders)) return update(provider, { status: { state: 'notInstalled' }, error: undefined })
+    if (accounts[provider].status.state !== 'signedIn') update(provider, { status: { state: 'checking' }, error: undefined })
     try {
       await check[provider]()
     } catch {
       // The account is known at this point if only the model list failed.
       if (accounts[provider].status.state === 'signedIn') return
-      update(provider, { status: { state: 'signedOut' }, error: `Couldn’t start ${toolNames[provider]}.` })
+      update(provider, { status: { state: 'notInstalled' }, error: `${toolNames[provider]} doesn’t start.` })
     }
   }
 
@@ -260,7 +262,7 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
       } catch {}
       update(provider, { status: { state: 'checking' } })
       await refresh(provider)
-      if (accounts[provider].status.state !== 'signedIn' && !controller.signal.aborted) {
+      if (accounts[provider].status.state === 'signedOut' && !controller.signal.aborted) {
         update(provider, { error: 'Sign-in failed. Try again.' })
       }
     },
@@ -278,7 +280,7 @@ export function createAccounts({ folders, codex, store, openPage, onChange, befo
     },
 
     async version(provider: Provider) {
-      if (isInstalled(provider)) return (await runTool(provider, ['--version'], folders)).match(/\d+\.\d+\S*/)?.[0]
+      if (isInstalled(provider, folders)) return (await runTool(provider, ['--version'], folders)).match(/\d+\.\d+\S*/)?.[0]
     },
 
     /** The provider's fastest model, for work the user doesn't see. */
