@@ -7,7 +7,7 @@ import { Readable, type Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { createZstdDecompress } from 'node:zlib'
-import { type Installs, type Provider, providers } from '@shared/types'
+import { type Installs, type Provider, providers, providerSchema } from '@shared/types'
 import { z } from 'zod'
 import { platform } from './platform'
 
@@ -96,7 +96,7 @@ export function createInstaller({ folder, onChange, onInstalled, load = fetch }:
   const list = join(folder, 'installed.json')
   const installed = ((): Partial<Record<Provider, string>> => {
     try {
-      return z.object({ claude: version.optional(), chatgpt: version.optional() }).parse(JSON.parse(readFileSync(list, 'utf8')))
+      return z.partialRecord(providerSchema, version).parse(JSON.parse(readFileSync(list, 'utf8')))
     } catch {
       return {}
     }

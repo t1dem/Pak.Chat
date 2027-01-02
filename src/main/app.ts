@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Arrangement, AppEvent, ClaudeSignIn, Draft, FileRef, ModelChoice, NewFile, Preferences, Profile, Provider, Versions, Workspace } from '@shared/types'
+import { providers, type Arrangement, type AppEvent, type ClaudeSignIn, type Draft, type FileRef, type ModelChoice, type NewFile, type Preferences, type Profile, type Provider, type Versions, type Workspace } from '@shared/types'
 import type { PhotoBrowser } from './chat/photos'
 import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
@@ -63,7 +63,7 @@ export function createApp(options: Options) {
   /** Signs out first, so that the sign-ins don't outlive the profile. */
   const removeData = async (id: string) => {
     const { accounts, close } = workspace(id)
-    await Promise.all((['claude', 'chatgpt'] as const).map(async (provider) => {
+    await Promise.all(providers.map(async (provider) => {
       const state = () => accounts.all[provider].status.state
       // A profile that wasn't open yet doesn't know its sign-ins.
       if (state() === 'checking') await accounts.refresh(provider)
@@ -117,8 +117,8 @@ export function createApp(options: Options) {
 
     async versions(): Promise<Versions> {
       const { accounts } = workspace()
-      const [claude, chatgpt] = await Promise.all([accounts.version('claude'), accounts.version('chatgpt')])
-      return { app: options.version, tools: { claude, chatgpt } }
+      const tools = await Promise.all(providers.map(async (provider) => [provider, await accounts.version(provider)] as const))
+      return { app: options.version, tools: Object.fromEntries(tools) }
     },
 
     // Accounts

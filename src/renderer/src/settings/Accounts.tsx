@@ -9,8 +9,11 @@ import { Group } from './parts'
 
 export const Accounts = () => providers.map((provider) => <Group key={provider}><AccountCard provider={provider} /></Group>)
 
-/** Only the Console knows these numbers: Claude Code has limits just for plans. */
-const consolePages = { Spending: 'https://platform.claude.com/spending/cost', Limits: 'https://platform.claude.com/spending/rate-limits' }
+/** Where an account that pays for what it uses finds its numbers. Claude Code itself has limits just for plans. */
+const consolePages: Record<Provider, Record<string, string>> = {
+  claude: { Spending: 'https://platform.claude.com/spending/cost', Limits: 'https://platform.claude.com/spending/rate-limits' },
+  chatgpt: {},
+}
 
 const resetTime = (time: number) => {
   const minutes = Math.max(0, Math.round((time - Date.now()) / 60_000))
@@ -30,7 +33,7 @@ function AccountCard({ provider }: { provider: Provider }) {
       <AccountRow provider={provider} />
       {status.state === 'signedIn' && status.isMetered && (
         <div className="mt-2 flex gap-1 pl-7 text-xs">
-          {Object.entries(consolePages).map(([name, page]) => (
+          {Object.entries(consolePages[provider]).map(([name, page]) => (
             <Button key={name} kind="quiet" className="flex items-center gap-1.5" onClick={() => window.open(page)}>
               {name}<ExternalLink size={12} />
             </Button>

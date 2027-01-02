@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { readFile, writeFile } from 'node:fs/promises'
-import { type Provider, providerSchema, type TokenTypes, type UsageEntry } from '@shared/types'
+import { type Provider, providers, providerSchema, type TokenTypes, type UsageEntry } from '@shared/types'
 import { z } from 'zod'
 
 /** What one answer, or a part of it, has taken. */
@@ -21,9 +21,10 @@ export type Prices = z.infer<typeof pricesSchema>
 
 const catalog = 'https://models.dev/api.json'
 const catalogSchema = z.record(z.string(), z.object({ models: z.record(z.string(), z.object({ cost: z.unknown().optional() })) }))
+const catalogNames: Record<Provider, string> = { claude: 'anthropic', chatgpt: 'openai' }
 const day = 86_400_000
 
-/** The list prices of both providers, kept in a file and renewed once a day. */
+/** The list prices of all providers, kept in a file and renewed once a day. */
 export function createPrices(path: string, load: typeof fetch = fetch) {
   const saved = z.object({ time: z.number(), prices: pricesSchema })
   let known: z.infer<typeof saved> | undefined
@@ -32,10 +33,10 @@ export function createPrices(path: string, load: typeof fetch = fetch) {
   const renew = async () => {
     const response = await load(catalog, { signal: AbortSignal.timeout(15_000) })
     if (!response.ok) throw new Error(`Status ${response.status}`)
-    const providers = catalogSchema.parse(await response.json())
+    const catalogs = catalogSchema.parse(await response.json())
     const prices: Prices = {}
-    for (const id of ['anthropic', 'openai']) {
-      for (const [model, { cost }] of Object.entries(providers[id]?.models ?? {})) {
+    for (const provider of providers) {
+      for (const [model, { cost }] of Object.entries(catalogs[catalogNames[provider]]?.models ?? {})) {
         const price = priceSchema.safeParse(cost).data
         if (price) prices[model] = price
       }
@@ -59,6 +60,12 @@ const searchPrice = 0.01
 /** How the prices of Claude's tokens relate to each other, for a model whose own are not known yet. */
 const usualRate: Rate = { input: 1, output: 5, cache_read: 0.1 }
 
+const cacheWriteRates: Record<Provider, (rate: Rate) => number> = {
+  // Claude Code keeps its cache for an hour, which costs twice the input.
+  claude: (rate) => rate.input * 2,
+  chatgpt: (rate) => rate.cache_write ?? rate.input,
+}
+
 /** What the tokens cost, by type. Without a price of the model and without a total there is no answer. */
 export function costOf(provider: Provider, { model, tokens, searches = 0, cost }: Spent, prices: Prices): UsageEntry['cost'] {
   const price = prices[model] ?? prices[model.replace(/-\d{8}$/, '')]
@@ -66,11 +73,9 @@ export function costOf(provider: Provider, { model, tokens, searches = 0, cost }
   const context = tokens.input + tokens.cacheRead + tokens.cacheWrite
   const tier = price?.tiers?.filter(({ tier }) => tier.type === 'context' && context > tier.size).sort((a, b) => b.tier.size - a.tier.size)[0]
   const rate = (cost === undefined ? tier : undefined) ?? price ?? usualRate
-  // Claude Code keeps its cache for an hour, which costs twice the input.
-  const write = provider === 'claude' ? rate.input * 2 : rate.cache_write ?? rate.input
   const parts = {
     input: tokens.input * rate.input / 1e6, output: tokens.output * rate.output / 1e6,
-    cacheRead: tokens.cacheRead * (rate.cache_read ?? rate.input) / 1e6, cacheWrite: tokens.cacheWrite * write / 1e6,
+    cacheRead: tokens.cacheRead * (rate.cache_read ?? rate.input) / 1e6, cacheWrite: tokens.cacheWrite * cacheWriteRates[provider](rate) / 1e6,
   }
   const search = searches * searchPrice
   if (cost === undefined) return { ...parts, search }
