@@ -39,6 +39,7 @@ function setup() {
         interrupt: () => void (agent.hasStopped = true),
         close: () => void (agent.isClosed = true),
         accepts: (choice) => choice.model === options.choice.model,
+        readsLeftovers: options.choice.provider === 'claude',
       }
     },
     quickChoice: (choice) => choice,

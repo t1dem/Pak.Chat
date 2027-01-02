@@ -1,12 +1,11 @@
 import { mkdirSync } from 'node:fs'
-import { readdir, rm } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { choiceSchema, type AppEvent, type Provider } from '@shared/types'
-import { z } from 'zod'
+import { choiceSchema, providers, type AppEvent, type Provider } from '@shared/types'
 import { createAccounts } from './accounts'
-import { startClaude } from './agents/claude'
-import { startCodex } from './agents/codex'
-import { createCodexServer } from './agents/codex-server'
+import { connectClaude } from './agents/claude-connection'
+import { connectCodex } from './agents/codex-connection'
+import type { Connection } from './agents/connection'
 import type { ToolFolders } from './agents/tool'
 import { createChats } from './chat/chats'
 import { createStore } from './chat/store'
@@ -43,30 +42,21 @@ export function openWorkspace({ folder, programs, ownTool, tools, followUp, read
   const files = createFiles(join(folder, 'files'))
   /** Where a model may write while it looks into the files of a chat. */
   const workFolder = (chatId: string) => join(folder, 'work', chatId)
-  const codex = createCodexServer(folders, () => accounts.onSignInEnd())
-
-  const deleteSession = async (provider: Provider, id: string) => {
-    if (provider === 'chatgpt') {
-      // Codex keeps a conversation as long as another one continues it, so this may work only later.
-      return codex.request('thread/delete', { threadId: id }, z.unknown()).then(() => true, () => false)
-    }
-    const projects = join(folders.claude, 'projects')
-    for (const project of await readdir(projects).catch(() => [])) {
-      await rm(join(projects, project, `${id}.jsonl`), { force: true })
-      await rm(join(projects, project, id), { recursive: true, force: true })
-    }
-    return true
+  const connections: Record<Provider, Connection> = {
+    claude: connectClaude(folders, onSpent('claude')),
+    chatgpt: connectCodex(folders, onSpent('chatgpt')),
   }
 
   const accounts = createAccounts({
-    folders, codex, store, openPage,
+    folders, connections, store, openPage,
     onChange: (all) => emit({ type: 'accounts', accounts: all }),
     beforeSignOut: (provider) => chats.closeProvider(provider),
   })
 
   const chats = createChats({
-    store, files, tools, followUp, readsOtherChats, isViewing, emit, onRunningChange, deleteSession,
-    startAgent: (options) => (options.choice.provider === 'claude' ? startClaude(options, folders, onSpent('claude')) : startCodex(options, codex, onSpent('chatgpt'))),
+    store, files, tools, followUp, readsOtherChats, isViewing, emit, onRunningChange,
+    startAgent: (options) => connections[options.choice.provider].start(options),
+    deleteSession: (provider, id) => connections[provider].deleteSession(id),
     quickChoice: accounts.quickChoice,
     onSignedOut: (provider) => void accounts.refresh(provider),
     openDisk(chatId) {
@@ -77,8 +67,7 @@ export function openWorkspace({ folder, programs, ownTool, tools, followUp, read
   })
 
   void files.removeUnused(store.usedFiles())
-  void accounts.refresh('claude')
-  void accounts.refresh('chatgpt')
+  for (const provider of providers) void accounts.refresh(provider)
 
   return {
     chats, files, accounts, usage,
@@ -86,7 +75,7 @@ export function openWorkspace({ folder, programs, ownTool, tools, followUp, read
     close() {
       isClosed = true
       chats.shutdown()
-      codex.stop()
+      for (const provider of providers) connections[provider].close()
       db.close()
     },
   }

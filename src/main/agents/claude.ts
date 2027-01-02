@@ -263,6 +263,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
     },
     close: () => tool.stop(),
     accepts: (next) => next.model === choice.model && next.effort === choice.effort,
+    readsLeftovers: true,
   }
 }
 

@@ -233,17 +233,19 @@ export function Confirm({ isOpen, onClose, title, text, action, onConfirm }: {
   )
 }
 
-const logos: Record<Provider, string> = {
-  claude: `data:image/svg+xml,${encodeURIComponent(claude)}`,
-  chatgpt: `data:image/svg+xml,${encodeURIComponent(chatgpt)}`,
+/** A mark with one color has to follow the theme. */
+const logos: Record<Provider, { svg: string; hasOneColor: boolean }> = {
+  claude: { svg: claude, hasOneColor: false },
+  chatgpt: { svg: chatgpt, hasOneColor: true },
 }
 
 export function ProviderLogo({ provider, size = 16 }: { provider: Provider; size?: number }) {
-  // ChatGPT's mark has one color, which has to follow the theme.
-  if (provider === 'chatgpt') {
-    return <span aria-hidden className="shrink-0 bg-text" style={{ width: size, height: size, mask: `url("${logos.chatgpt}") center / contain no-repeat` }} />
+  const { svg, hasOneColor } = logos[provider]
+  const address = `data:image/svg+xml,${encodeURIComponent(svg)}`
+  if (hasOneColor) {
+    return <span aria-hidden className="shrink-0 bg-text" style={{ width: size, height: size, mask: `url("${address}") center / contain no-repeat` }} />
   }
-  return <img alt="" src={logos.claude} width={size} height={size} className="shrink-0" />
+  return <img alt="" src={address} width={size} height={size} className="shrink-0" />
 }
 
 export { surface }

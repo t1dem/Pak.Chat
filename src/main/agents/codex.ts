@@ -245,5 +245,6 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
       if (thread) release(thread)
     },
     accepts: () => true,
+    readsLeftovers: false,
   }
 }

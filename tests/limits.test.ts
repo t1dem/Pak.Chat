@@ -1,21 +1,15 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import type { CodexServer } from '../src/main/agents/codex-server'
 
 const claudeStatus = vi.hoisted(() => ({ loggedIn: true, authMethod: '', subscriptionType: null as string | null }))
 const askClaude = vi.hoisted(() => vi.fn(async (_: unknown, request: string) =>
   (request === 'get_usage' ? { rate_limits: { five_hour: { utilization: 20 } } } : { models: [] })))
 vi.mock('../src/main/agents/tool', () => ({ isInstalled: () => true, runTool: async () => JSON.stringify(claudeStatus), parseLine: JSON.parse }))
 vi.mock('../src/main/agents/claude', () => ({ askClaude }))
-
-const { createAccounts } = await import('../src/main/accounts')
-
-const limits = [{ label: 'Weekly limit', usedPercent: 10, resetsAt: 5000 }]
-const saved = new Map<string, unknown>()
 /** What Codex answers. An error stands for a request that fails. */
 const answers: Record<string, unknown> = {}
-
-const start = () => createAccounts({
-  folders: { work: '', claude: '', codex: '', programs: '', own: () => undefined },
-  codex: {
+vi.mock('../src/main/agents/codex-server', () => ({
+  createCodexServer: (): CodexServer => ({
     threads: new Map(),
     request: async (method, _params, schema) => {
       const answer = answers[method]
@@ -23,7 +17,21 @@ const start = () => createAccounts({
       return schema.parse(answer)
     },
     stop() {},
-  },
+  }),
+}))
+
+const { createAccounts } = await import('../src/main/accounts')
+const { connectClaude } = await import('../src/main/agents/claude-connection')
+const { connectCodex } = await import('../src/main/agents/codex-connection')
+
+
+const limits = [{ label: 'Weekly limit', usedPercent: 10, resetsAt: 5000 }]
+const saved = new Map<string, unknown>()
+
+const folders = { work: '', claude: '', codex: '', programs: '', own: () => undefined }
+const start = () => createAccounts({
+  folders,
+  connections: { claude: connectClaude(folders, () => {}), chatgpt: connectCodex(folders, () => {}) },
   store: {
     value: (key: string) => saved.get(key),
     setValue: (key: string, value: unknown) => (value === undefined ? saved.delete(key) : saved.set(key, value)),

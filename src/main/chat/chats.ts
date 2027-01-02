@@ -357,8 +357,8 @@ export function createChats(options: Options) {
     run.message.sessionId = live.sessionId
     run.message.sessionRef = event.ref
     if (live.sessionId) store.setSession(live.sessionId, live.provider, run.chatId, run.message.id)
-    if (live.provider === 'claude' && run.steers.size && !run.isStopping) {
-      // Claude reads the waiting message by itself and starts the next answer.
+    if (live.agent.readsLeftovers && run.steers.size && !run.isStopping) {
+      // The next answer starts by itself.
       finishMessage(run, 'done')
       emitView(run.chatId)
       run.patience = setTimeout(() => {
@@ -556,8 +556,8 @@ export function createChats(options: Options) {
       if (!run || run.isStopping) return
       run.isStopping = true
       const live = lives.get(chatId)
-      // Claude would go on with the messages it already has, so its program has to end.
-      if (!live?.sessionId || (live.provider === 'claude' && run.steers.size)) {
+      // It would go on with the messages it already has, so its program has to end.
+      if (!live?.sessionId || (live.agent.readsLeftovers && run.steers.size)) {
         close(chatId)
         return settle(run, 'stopped')
       }

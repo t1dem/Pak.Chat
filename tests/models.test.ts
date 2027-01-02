@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readClaudeModels } from '../src/main/accounts'
+import { readClaudeModels } from '../src/main/agents/claude-connection'
 
 test('Claude models have their version in the name with every kind of account', () => {
   const names = (models: { displayName: string; resolvedModel?: string }[]) =>

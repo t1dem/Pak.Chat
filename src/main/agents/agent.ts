@@ -4,6 +4,9 @@ import type { Spent } from '../usage'
 
 export type AgentInput = { id: string; text: string; images: EncodedImage[] }
 
+/** Levels a chat can use. The others start agents or keep working in the background. */
+export const chatEfforts = ['low', 'medium', 'high', 'xhigh', 'max']
+
 /** Where a conversation on the provider's side begins. */
 export type Start =
   | { kind: 'fresh' }
@@ -35,6 +38,8 @@ export type Agent = {
   close: () => void
   /** Whether the next message can go to a different model in the same conversation. */
   accepts: (choice: ModelChoice) => boolean
+  /** Whether it answers a message that it got during a turn and hasn't read by the end of it, without being asked again. */
+  readsLeftovers: boolean
 }
 
 /** Folders for a chat with files the model looks into itself: the files and the app's programs, which it can read, and one to write in. */

@@ -3,7 +3,7 @@ import { chatId, handoffSources, type ModelChoice, modelName } from '../src/shar
 import { readMessages } from '../src/main/chat/tools-server'
 import { describeMissed } from '../src/main/chat/handoff'
 import { readTitle } from '../src/main/chat/titles'
-import { claudePage } from '../src/main/accounts'
+import { claudePage } from '../src/main/agents/claude-connection'
 import { explainError } from '../src/main/chat/errors'
 import { toCell, toCsv, toMarkdown } from '../src/renderer/src/files/export'
 import { readPages, readSheets, readSlides } from '../src/renderer/src/files/preview'
