@@ -179,7 +179,7 @@ export async function send(isOpposite = false) {
   dropDraftTimer()
   if (editing) {
     set({ editing: undefined, draft: editing.draft })
-    return api.edit(editing.messageId, { text: draft.text.trim(), files: draft.files }, choice)
+    return api.edit(editing.messageId, { text: withComments(draft), files: draft.files }, choice)
   }
   set({ draft: emptyDraft, lastChoice: choice })
   const sentTo = await api.send({ chatId, text: withComments(draft), files: draft.files, choice, isOpposite })
