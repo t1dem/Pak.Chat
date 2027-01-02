@@ -188,6 +188,9 @@ export function About() {
       {providers.map((provider) => (
         <Row key={provider} name={toolNames[provider]}>{version(versions && (versions.tools[provider] ?? 'Not installed'))}</Row>
       ))}
+      <Row name="Log" text="Errors of the app, without your chats. Attach it when you report a problem.">
+        <Button onClick={() => api.showLog()}>Show log</Button>
+      </Row>
     </Group>
   )
 }

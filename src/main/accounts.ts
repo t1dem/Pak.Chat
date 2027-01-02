@@ -1,10 +1,11 @@
 import {
-  modelSchema, providers, toolNames, type Account, type Accounts, type ClaudeSignIn, type ModelChoice, type Provider, usageLimitSchema,
+  modelSchema, providerNames, providers, toolNames, type Account, type Accounts, type ClaudeSignIn, type ModelChoice, type Provider, usageLimitSchema,
 } from '@shared/types'
 import { z } from 'zod'
 import type { Connection } from './agents/connection'
 import { isInstalled, runTool, type ToolFolders } from './agents/tool'
 import type { Store } from './chat/store'
+import { errorText, log } from './log'
 
 type Options = {
   folders: ToolFolders
@@ -42,7 +43,10 @@ export function createAccounts({ folders, connections, store, openPage, onChange
   const refreshLimits = async (provider: Provider) => {
     const { status } = accounts[provider]
     if (status.state !== 'signedIn' || status.isMetered) return
-    const limits = await connections[provider].limits().catch(() => [])
+    const limits = await connections[provider].limits().catch((error: unknown) => {
+      log(`The limits of ${providerNames[provider]} are missing. ${errorText(error)}`)
+      return []
+    })
     if (accounts[provider].status.state === 'signedIn') update(provider, { limits })
   }
 
@@ -62,7 +66,8 @@ export function createAccounts({ folders, connections, store, openPage, onChange
     if (accounts[provider].status.state !== 'signedIn') update(provider, { status: { state: 'checking' }, error: undefined })
     try {
       await check(provider)
-    } catch {
+    } catch (error) {
+      log(`The account or the models of ${providerNames[provider]} are missing. ${errorText(error)}`)
       // The account is known at this point if only the model list failed.
       if (accounts[provider].status.state === 'signedIn') return
       update(provider, { status: { state: 'notInstalled' }, error: `${toolNames[provider]} doesn’t start.` })
@@ -87,7 +92,9 @@ export function createAccounts({ folders, connections, store, openPage, onChange
       }
       try {
         await connections[provider].signIn(controller.signal, show, method)
-      } catch {}
+      } catch (error) {
+        log(`The sign-in to ${providerNames[provider]} failed. ${errorText(error)}`)
+      }
       update(provider, { status: { state: 'checking' } })
       await refresh(provider)
       if (accounts[provider].status.state === 'signedOut' && !controller.signal.aborted) {

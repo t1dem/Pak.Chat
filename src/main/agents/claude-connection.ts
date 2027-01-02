@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ModelInfo } from '@shared/types'
 import { z } from 'zod'
+import { understand } from '../log'
 import { platform } from '../platform'
 import { chatEfforts, type OnSpent } from './agent'
 import { askClaude, startClaude } from './claude'
@@ -26,7 +27,7 @@ function fullName(name: string, id = '') {
 }
 
 export function readClaudeModels(answer: unknown): ModelInfo[] {
-  const list = modelList.safeParse(answer).data?.models ?? []
+  const list = understand('claude', 'initialize', modelList, answer)?.models ?? []
   const defaultModel = list.find((model) => model.value === 'default')?.resolvedModel
   return list.filter((model) => model.value !== 'default').map((model) => {
     const efforts = chatEfforts.filter((effort) => model.supportedEffortLevels?.includes(effort))
@@ -76,7 +77,7 @@ export const connectClaude = (folders: ToolFolders, onSpent: OnSpent): Connectio
   models: async () => readClaudeModels(await askClaude(folders, 'initialize')),
 
   async limits() {
-    const limits = usageAnswer.safeParse(await askClaude(folders, 'get_usage')).data?.rate_limits
+    const limits = understand('claude', 'get_usage', usageAnswer, await askClaude(folders, 'get_usage'))?.rate_limits
     return [['5-hour limit', limits?.five_hour] as const, ['Weekly limit', limits?.seven_day] as const].flatMap(([label, limit]) =>
       limit?.utilization == null ? [] : [{
         label, usedPercent: limit.utilization, resetsAt: limit.resets_at ? Date.parse(limit.resets_at) : undefined,

@@ -255,6 +255,9 @@ export const commandKeys: Record<Command, string> = {
   zoomIn: 'CmdOrCtrl+=', zoomOut: 'CmdOrCtrl+-', zoomReset: 'CmdOrCtrl+0',
 }
 
+/** An error in the window. The message is missing if it may quote a chat. */
+export type PageError = { name: string; message?: string; stack: string }
+
 /** Versions of the app and of the providers' programs that are installed. */
 export type Versions = { app: string; tools: Partial<Record<Provider, string>> }
 

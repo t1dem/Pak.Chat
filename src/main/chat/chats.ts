@@ -1,10 +1,11 @@
 import type { Arrangement,
   AppEvent, ChatSummary, ChatView, Draft, FileRef, Message, ModelChoice, Provider, QueuedMessage,
 } from '@shared/types'
-import { chatId as chatIdPattern, draftSchema } from '@shared/types'
+import { chatId as chatIdPattern, draftSchema, messageText, providerNames } from '@shared/types'
 import { z } from 'zod'
 import { addStep, type Agent, type AgentEvent, type AgentInput, type AgentOptions, type Disk, type Start } from '../agents/agent'
 import type { Files } from '../files'
+import { log, logEmptyAnswer } from '../log'
 import { createChunker, type Chunker } from './chunker'
 import { explainError } from './errors'
 import { describeMessage, describeMissed } from './handoff'
@@ -244,6 +245,7 @@ export function createChats(options: Options) {
   }
 
   const describeError = (provider: Provider, error: string) => {
+    log(`${providerNames[provider]} couldn’t answer. ${error || 'It gave no reason.'}`)
     const { text, isSignedOut } = explainError(provider, error)
     if (isSignedOut) options.onSignedOut(provider)
     return text
@@ -356,6 +358,7 @@ export function createChats(options: Options) {
     }
     run.message.sessionId = live.sessionId
     run.message.sessionRef = event.ref
+    if (event.state === 'done' && !messageText(run.message)) logEmptyAnswer(live.provider, run.message.choice?.model ?? 'a model')
     if (live.sessionId) store.setSession(live.sessionId, live.provider, run.chatId, run.message.id)
     if (live.agent.readsLeftovers && run.steers.size && !run.isStopping) {
       // The next answer starts by itself.

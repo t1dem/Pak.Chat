@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { z } from 'zod'
 import type { EncodedImage, Files } from '../files'
+import { errorText, log } from '../log'
 import { formatMessage, type NumberedMessage } from './handoff'
 import { findPhotos, type PhotoBrowser } from './photos'
 
@@ -174,6 +175,7 @@ export function createToolsServer(browser: PhotoBrowser) {
       }
       if (params.name === 'find_photos') return await photos(source, photoArguments.parse(params.arguments), browser)
     } catch (error) {
+      log(`The tool ${params.name} failed. ${errorText(error)}`)
       return say(error instanceof z.ZodError ? 'Invalid arguments.' : params.name === 'find_photos' ? 'The photos could not be loaded.' : 'The file could not be read.', true)
     }
     return say('No such tool.', true)
@@ -204,7 +206,8 @@ export function createToolsServer(browser: PhotoBrowser) {
         case 'tools/call': return void reply({ result: await call(source, params) })
         default: reply({ error: { code: -32601, message: 'Method not found' } })
       }
-    } catch {
+    } catch (error) {
+      log(`A model’s request to the chat tools failed. ${errorText(error)}`)
       if (!outgoing.headersSent) outgoing.writeHead(400)
       outgoing.end()
     }

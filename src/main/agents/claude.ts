@@ -4,6 +4,7 @@ import { userInfo } from 'node:os'
 import { basename, join } from 'node:path'
 import type { ToolStep } from '@shared/types'
 import { z } from 'zod'
+import { kindOf, understand } from '../log'
 import { platform } from '../platform'
 import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk, type OnSpent } from './agent'
 import { parseLine, Tool, type ToolFolders } from './tool'
@@ -87,7 +88,7 @@ const event = z.discriminatedUnion('type', [
     is_error: z.boolean(),
     result: z.string().optional(),
     errors: z.array(z.string()).optional(),
-    modelUsage: totalsSchema.optional().catch(undefined),
+    modelUsage: z.unknown(),
   }),
   z.object({
     type: z.literal('control_request'),
@@ -183,7 +184,10 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
 
   const tool = new Tool('claude', args, folders, {
     line(line) {
-      const message = event.safeParse(parseLine(line)).data
+      const sent = parseLine(line)
+      // A plain notice
+      if (sent === undefined) return
+      const message = understand('claude', kindOf(sent), event, sent)
       if (!message) return
       switch (message.type) {
         case 'system':
@@ -203,7 +207,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
         case 'assistant':
           ref = message.uuid
           for (const item of message.message.content) {
-            const use = contentBlock.safeParse(item).data
+            const use = understand('claude', kindOf(item), contentBlock, item)
             if (use?.type === 'tool_use') begin(use.id, use.name, use.input)
           }
           break
@@ -212,7 +216,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
             if (message.uuid) onEvent({ type: 'read', id: message.uuid, ref })
           } else if (typeof message.message.content !== 'string') {
             for (const item of message.message.content) {
-              const result = contentBlock.safeParse(item).data
+              const result = understand('claude', kindOf(item), contentBlock, item)
               if (result?.type === 'tool_result') finish(result.tool_use_id, result.is_error ?? false, message.tool_use_result)
             }
           }
@@ -226,7 +230,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
           const wasStopping = isStopping
           isStopping = false
           steps.clear()
-          const { modelUsage } = message
+          const modelUsage = message.modelUsage === undefined ? undefined : understand('claude', 'modelUsage', totalsSchema, message.modelUsage)
           if (modelUsage) {
             totals = totals.then((before) => {
               spentSince(before, modelUsage).forEach(onSpent)

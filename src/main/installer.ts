@@ -7,8 +7,9 @@ import { Readable, type Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { createZstdDecompress } from 'node:zlib'
-import { type Installs, type Provider, providers, providerSchema } from '@shared/types'
+import { type Installs, type Provider, providers, providerSchema, toolNames } from '@shared/types'
 import { z } from 'zod'
+import { errorText, log } from './log'
 import { platform } from './platform'
 
 type Load = typeof fetch
@@ -183,7 +184,7 @@ export function createInstaller({ folder, onChange, onInstalled, load = fetch }:
     if (release.version === installed[provider]) return
     await fetchRelease(provider, release, signal)
     onInstalled(provider)
-  }).catch(() => {})
+  }).catch((error: unknown) => log(`${toolNames[provider]} couldn’t be updated. ${errorText(error)}`))
 
   const updateAll = () => Promise.all(providers.filter((provider) => installed[provider]).map(update))
   const timer = setInterval(updateAll, day)
@@ -212,6 +213,7 @@ export function createInstaller({ folder, onChange, onInstalled, load = fetch }:
         onInstalled(provider)
         set(provider, undefined)
       } catch (error) {
+        if (!signal.aborted) log(`${toolNames[provider]} couldn’t be installed. ${errorText(error)}`)
         set(provider, signal.aborted ? undefined : { state: 'failed', isFull: error instanceof NoSpace })
       }
     }),

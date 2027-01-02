@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { providers, type Arrangement, type AppEvent, type ClaudeSignIn, type Draft, type FileRef, type ModelChoice, type NewFile, type Preferences, type Profile, type Provider, type Versions, type Workspace } from '@shared/types'
+import { providers, toolNames, type Arrangement, type AppEvent, type ClaudeSignIn, type Draft, type FileRef, type ModelChoice, type NewFile, type PageError, type Preferences, type Profile, type Provider, type Versions, type Workspace } from '@shared/types'
 import type { PhotoBrowser } from './chat/photos'
 import { createToolsServer } from './chat/tools-server'
 import { platform } from './platform'
 import { createInstaller } from './installer'
+import { log } from './log'
 import { createSettings } from './settings'
 import { createSpeech } from './speech'
 import { createPrices } from './usage'
@@ -24,6 +25,8 @@ type Options = {
   saveFile: (name: string, data: Uint8Array) => Promise<void>
   systemLanguages: string[]
   photos: PhotoBrowser
+  /** Shows the log in its folder. */
+  showLog: () => void
 }
 
 /** The whole app without its window. Everything in `api` can be called from the interface. */
@@ -84,6 +87,12 @@ export function createApp(options: Options) {
     }
   }
 
+  const versions = async (): Promise<Versions> => {
+    const { accounts } = workspace()
+    const tools = await Promise.all(providers.map(async (provider) => [provider, await accounts.version(provider)] as const))
+    return { app: options.version, tools: Object.fromEntries(tools) }
+  }
+
   const api = {
     load,
 
@@ -115,11 +124,14 @@ export function createApp(options: Options) {
       return load()
     },
 
-    async versions(): Promise<Versions> {
-      const { accounts } = workspace()
-      const tools = await Promise.all(providers.map(async (provider) => [provider, await accounts.version(provider)] as const))
-      return { app: options.version, tools: Object.fromEntries(tools) }
+    versions,
+    /** The versions go into the log last, for the one who gets it. */
+    async showLog() {
+      const { tools } = await versions()
+      log(`Log opened. ${providers.map((provider) => `${toolNames[provider]} ${tools[provider] ?? 'not installed'}`).join(', ')}`)
+      options.showLog()
     },
+    reportError: ({ name, message, stack }: PageError) => log(`The window had an error. ${name}${message ? `: ${message}` : ''}\n${stack}`),
 
     // Accounts
     installTool: installer.install,
