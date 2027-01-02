@@ -44,6 +44,7 @@ const item = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('commandExecution'), id: z.string(), command: z.string(), status: z.string() }),
   z.object({ type: z.literal('imageView'), id: z.string(), path: z.string() }),
+  z.object({ type: z.literal('contextCompaction'), id: z.string() }),
 ])
 const itemEvent = z.object({ item })
 const delta = z.object({ itemId: z.string(), delta: z.string(), summaryIndex: z.number().optional() })
@@ -54,7 +55,7 @@ const turnEnd = z.object({
 const tokenCounts = z.object({
   inputTokens: z.number(), cachedInputTokens: z.number(), cacheWriteInputTokens: z.number().default(0), outputTokens: z.number(),
 })
-const spentEvent = z.object({ turnId: z.string(), tokenUsage: z.object({ last: tokenCounts, total: z.object({ totalTokens: z.number() }) }) })
+const spentEvent = z.object({ turnId: z.string(), tokenUsage: z.object({ last: tokenCounts.extend({ totalTokens: z.number().optional() }), total: z.object({ totalTokens: z.number() }) }) })
 
 const content = (input: AgentInput) => [
   ...input.images.map((image) => ({ type: 'image', url: `data:${image.mediaType};base64,${image.data}` })),
@@ -80,6 +81,9 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
   let model = options.choice.model
   /** The turn that was started last, and how much was counted by then. */
   let counted = { turn: '', total: 0 }
+  /** How many tokens the conversation takes up, and how many it did before it was last compacted. */
+  let size: number | undefined
+  let sizeBefore: number | undefined
   let isAnswering = false
   let isStopping = false
   let isClosed = false
@@ -133,6 +137,11 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
           if (!isDone && reported.clientId) onEvent({ type: 'read', id: reported.clientId })
         } else if (reported.type === 'webSearch') {
           onEvent({ type: 'step', step: webStep(reported, isDone ? 'done' : 'running') })
+        } else if (reported.type === 'contextCompaction') {
+          if (!isDone) sizeBefore = size
+          // The new size comes just before the end.
+          const sizes = isDone && sizeBefore !== undefined && size !== sizeBefore ? { before: sizeBefore, after: size } : {}
+          onEvent({ type: 'step', step: { type: 'compaction', id: reported.id, state: isDone ? 'done' : 'running', ...sizes } })
         } else if (reported.type === 'imageView') {
           onEvent({ type: 'step', step: { type: 'file', id: reported.id, state: isDone ? 'done' : 'running', name: basename(reported.path) } })
         } else {
@@ -144,10 +153,13 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
       }
       case 'thread/tokenUsage/updated': {
         const spent = understand('chatgpt', method, spentEvent, params)
+        size = spent?.tokenUsage.last.totalTokens ?? size
         // A conversation that is opened again reports its last request once more.
         if (!spent || spent.turnId !== counted.turn || spent.tokenUsage.total.totalTokens === counted.total) break
         counted.total = spent.tokenUsage.total.totalTokens
         const { inputTokens, cachedInputTokens: cacheRead, cacheWriteInputTokens: cacheWrite, outputTokens: output } = spent.tokenUsage.last
+        // After a compaction only the size is new.
+        if (!inputTokens && !output) break
         onSpent({ model, tokens: { input: inputTokens - cacheRead - cacheWrite, cacheRead, cacheWrite, output } })
         break
       }

@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { userInfo } from 'node:os'
 import { basename, join } from 'node:path'
-import type { ToolStep } from '@shared/types'
+import type { Compaction, ToolStep } from '@shared/types'
 import { z } from 'zod'
-import { kindOf, understand } from '../log'
+import { kindOf, log, understand } from '../log'
 import { platform } from '../platform'
 import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk, type OnSpent } from './agent'
 import { parseLine, Tool, type ToolFolders } from './tool'
@@ -65,7 +65,11 @@ export const spentSince = (before: Totals, now: Totals) => Object.entries(now).f
 })
 
 const event = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('system'), subtype: z.string(), session_id: z.string().optional() }),
+  z.object({
+    type: z.literal('system'), subtype: z.string(), session_id: z.string().optional(), uuid: z.string().optional(),
+    // Other reports have a status of their own kind.
+    status: z.unknown().optional(), compact_result: z.string().optional(), compact_error: z.string().optional(), compact_metadata: z.unknown().optional(),
+  }),
   z.object({
     type: z.literal('stream_event'),
     parent_tool_use_id: z.string().nullish(),
@@ -88,7 +92,7 @@ const event = z.discriminatedUnion('type', [
     is_error: z.boolean(),
     result: z.string().optional(),
     errors: z.array(z.string()).optional(),
-    modelUsage: z.unknown(),
+    modelUsage: z.unknown().optional(),
   }),
   z.object({
     type: z.literal('control_request'),
@@ -106,6 +110,7 @@ const permit = (name: string, input: Record<string, unknown>) =>
     ? { behavior: 'allow', updatedInput: input }
     : { behavior: 'deny', message: 'This is outside of what the chat may reach.' }
 
+const compactionSizes = z.object({ pre_tokens: z.number(), post_tokens: z.number().optional() })
 const searchResult = z.object({
   results: z.array(z.union([
     z.string(),
@@ -147,9 +152,15 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
   let isStopping = false
   let totals = start.kind === 'fresh' ? Promise.resolve<Totals>({}) : readTotals(folders.claude, start.sessionId)
   const steps = new Map<string, ToolStep>()
+  let compaction: Compaction | undefined
 
   const update = (step: ToolStep) => {
     steps.set(step.id, step)
+    onEvent({ type: 'step', step })
+  }
+
+  const compact = (step: Compaction) => {
+    compaction = step
     onEvent({ type: 'step', step })
   }
 
@@ -194,6 +205,16 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
           if (message.subtype === 'init' && message.session_id && !hasBegun) {
             hasBegun = true
             onEvent({ type: 'session', id: message.session_id })
+          } else if (message.subtype === 'status' && message.status === 'compacting') {
+            compact({ type: 'compaction', id: message.uuid ?? randomUUID(), state: 'running' })
+          } else if (message.subtype === 'status' && message.compact_result && compaction) {
+            const isDone = message.compact_result === 'success'
+            if (!isDone && !isStopping) log(`Claude Code couldn’t make room in a conversation: ${message.compact_error ?? 'no reason'}`)
+            compact({ ...compaction, state: isDone ? 'done' : 'failed' })
+          } else if (message.subtype === 'compact_boundary') {
+            const sizes = understand('claude', 'compact_boundary', compactionSizes, message.compact_metadata)
+            compact({ type: 'compaction', id: compaction?.id ?? message.uuid ?? randomUUID(), state: 'done', before: sizes?.pre_tokens, after: sizes?.post_tokens })
+            compaction = undefined
           }
           break
         case 'stream_event': {
@@ -230,6 +251,7 @@ export function startClaude(options: AgentOptions, folders: ToolFolders, onSpent
           const wasStopping = isStopping
           isStopping = false
           steps.clear()
+          compaction = undefined
           const modelUsage = message.modelUsage === undefined ? undefined : understand('claude', 'modelUsage', totalsSchema, message.modelUsage)
           if (modelUsage) {
             totals = totals.then((before) => {

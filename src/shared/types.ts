@@ -57,11 +57,15 @@ export const partSchema = z.discriminatedUnion('type', [
   /** `chat` is the id of the chat that was read, if it was another one. */
   z.object({ type: z.literal('history'), id: z.string(), state: stepState, chat: z.string().optional() }),
   z.object({ type: z.literal('chats'), id: z.string(), state: stepState, query: z.string() }),
+  /** The provider's program has replaced its older messages with a summary to make room. The sizes are in tokens. */
+  z.object({ type: z.literal('compaction'), id: z.string(), state: stepState, before: z.number().optional(), after: z.number().optional() }),
 ])
 export type Part = z.infer<typeof partSchema>
 /** Something the model did before or between its texts. */
-export type Step = Exclude<Part, { type: 'text' }>
-export type ToolStep = Exclude<Step, { type: 'thought' }>
+export type Step = Exclude<Part, { type: 'text' | 'compaction' }>
+/** What a program reports as running and then as done. */
+export type ToolStep = Exclude<Part, { type: 'text' | 'thought' }>
+export type Compaction = Extract<Part, { type: 'compaction' }>
 
 export const messageStates = ['done', 'streaming', 'stopped', 'failed'] as const
 
