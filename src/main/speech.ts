@@ -8,6 +8,7 @@ import type { ReadableStream } from 'node:stream/web'
 import { createGunzip } from 'node:zlib'
 import { findPack, speechPacks, type SpeechData, type SpeechStates } from '@shared/speech'
 import catalog from '@shared/speech-packs.json'
+import { errorText, log } from './log'
 
 type File = { id: string; name: string; size: number; sha256: string }
 type Load = typeof fetch
@@ -79,7 +80,8 @@ export function createSpeech(folder: string, onChange: (states: SpeechStates) =>
           }, abort.signal),
         ])
         set(id, { state: 'ready' })
-      } catch {
+      } catch (error) {
+        if (!abort.signal.aborted) log(`The language pack ${id} couldn’t be downloaded. ${errorText(error)}`)
         helpers = undefined
         set(id, abort.signal.aborted ? undefined : { state: 'failed' })
       } finally {

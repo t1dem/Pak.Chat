@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { understand } from '../log'
 import { parseLine, Tool, type ToolFolders } from './tool'
 
 const message = z.object({
@@ -60,7 +61,10 @@ export function createCodexServer(folders: ToolFolders, onSignInEnd: () => void)
     const pending: Connection['pending'] = new Map()
     const tool = new Tool('chatgpt', args, folders, {
       line(line) {
-        const { id, method, params = {}, result, error } = message.safeParse(parseLine(line)).data ?? {}
+        const sent = parseLine(line)
+        // A plain notice
+        if (sent === undefined) return
+        const { id, method, params = {}, result, error } = understand('chatgpt', 'a message', message, sent) ?? {}
         if (typeof id === 'number' && !method) {
           const request = pending.get(id)
           pending.delete(id)

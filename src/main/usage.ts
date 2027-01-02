@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { readFile, writeFile } from 'node:fs/promises'
 import { type Provider, providers, providerSchema, type TokenTypes, type UsageEntry } from '@shared/types'
 import { z } from 'zod'
+import { errorText, log } from './log'
 
 /** What one answer, or a part of it, has taken. */
 export type Spent = {
@@ -48,7 +49,7 @@ export function createPrices(path: string, load: typeof fetch = fetch) {
   return async (): Promise<Prices> => {
     known ??= await readFile(path, 'utf8').then((text) => saved.parse(JSON.parse(text))).catch(() => undefined)
     if (!known || Date.now() - known.time > day) {
-      renewal ??= renew().catch(() => {}).finally(() => (renewal = undefined))
+      renewal ??= renew().catch((error: unknown) => log(`The prices couldn’t be loaded. ${errorText(error)}`)).finally(() => (renewal = undefined))
       // Old prices are good enough until the new ones are there.
       if (!known) await renewal
     }

@@ -2,6 +2,8 @@
 
 Chats, files and settings are in `~/Library/Application Support/Pak.Chat`. The app has no server and no analytics. `claude` and `codex` do the sign-in and keep it, separately from your terminal.
 
+The app writes errors into a log on your Mac. Nothing sends it anywhere. **Settings → About → Show log** opens its folder, so that you can attach the file to a report. Your messages, answers and chat titles are not written into it. Errors from `claude` and `codex` are copied with emails, keys and your home folder taken out, but such an error could still quote a part of your message.
+
 ## What connects to the internet
 
 - **Answers.** Your messages go to Anthropic or OpenAI through their programs.

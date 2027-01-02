@@ -3,10 +3,11 @@ import { stat, writeFile } from 'node:fs/promises'
 import { join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
-import { app, type BrowserWindow, dialog, ipcMain, nativeTheme, net, powerSaveBlocker, protocol, session } from 'electron'
+import { app, type BrowserWindow, dialog, ipcMain, nativeTheme, net, powerSaveBlocker, protocol, session, shell } from 'electron'
 import type { AppEvent } from '@shared/types'
 import { stopAllTools } from './agents/tool'
 import { createApp } from './app'
+import { errorText, log, openLog } from './log'
 import { setMenu } from './menu'
 import { createPhotoBrowser } from './photo-browser'
 import { platform } from './platform'
@@ -54,10 +55,20 @@ async function serveFile(path: string, range: string | null) {
   })
 }
 
+/** In a folder of its own, because the one around it holds the chats and the sign-ins. */
+const logFile = join(app.getPath('userData'), 'log', 'pak-chat.log')
+process.on('uncaughtExceptionMonitor', (error) => log(`The app had an error. ${errorText(error, true)}`))
+process.on('unhandledRejection', (error) => {
+  console.error(error)
+  log(`The app had an error. ${errorText(error, true)}`)
+})
+
 if (app.requestSingleInstanceLock()) void app.whenReady().then(start)
 else app.quit()
 
 function start() {
+  openLog(logFile)
+  log(`Started. Pak.Chat ${app.getVersion()}, ${process.platform} ${process.getSystemVersion()}, ${process.arch}`)
   let window: BrowserWindow | undefined
   let isQuitting = false
   let blocker: number | undefined
@@ -79,6 +90,7 @@ function start() {
       }
     },
     openPage: openLink,
+    showLog: () => shell.showItemInFolder(logFile),
     isWindowActive: () => window?.isFocused() ?? false,
     onRunningChange(isRunning) {
       // macOS slows down an app without a visible window, and answers would slow down with it.
@@ -123,15 +135,25 @@ function start() {
     answer(details.isMainFrame && (permission === 'clipboard-sanitized-write' || isMicrophone))
   })
 
+  /** The window gets the error too, and often has to go on without telling the user why. */
+  const logged = async (name: string, work: () => unknown) => {
+    try {
+      return await work()
+    } catch (error) {
+      log(`${name} failed. ${errorText(error, true)}`)
+      throw error
+    }
+  }
+
   ipcMain.handle('keepFile', (event, name: string, source: string | Uint8Array) => {
     if (event.senderFrame !== window?.webContents.mainFrame) throw new Error('Not allowed')
-    return core.keepFile(name, source)
+    return logged('keepFile', () => core.keepFile(name, source))
   })
 
   ipcMain.handle('call', (event, name: string, args: unknown[]) => {
     if (event.senderFrame !== window?.webContents.mainFrame || !Object.hasOwn(core.api, name)) throw new Error('Not allowed')
     const method: (...args: never[]) => unknown = core.api[name as keyof typeof core.api]
-    return method(...(args as never[]))
+    return logged(name, () => method(...(args as never[])))
   })
 
   const openWindow = () => {
@@ -153,7 +175,11 @@ function start() {
       opened.setFullScreen(false)
     })
     // The chats live outside the window, so a crashed page only has to be loaded again.
-    opened.webContents.on('render-process-gone', () => !isQuitting && opened.webContents.reload())
+    opened.webContents.on('render-process-gone', (_, { reason, exitCode }) => {
+      if (isQuitting) return
+      log(`The window crashed: ${reason}, ${exitCode}`)
+      opened.webContents.reload()
+    })
   }
 
   setMenu((command) => {
@@ -162,6 +188,7 @@ function start() {
   })
   openWindow()
 
+  app.on('child-process-gone', (_, { type, reason, exitCode }) => !isQuitting && reason !== 'clean-exit' && log(`A part of the app ended: ${type}, ${reason}, ${exitCode}`))
   app.on('activate', openWindow)
   app.on('second-instance', openWindow)
   app.on('window-all-closed', () => !platform.staysOpen && app.quit())

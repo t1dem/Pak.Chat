@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
 import { delimiter, join } from 'node:path'
-import type { Provider } from '@shared/types'
+import { type Provider, toolNames } from '@shared/types'
+import { errorText, log } from '../log'
 import { platform } from '../platform'
 
 const commands: Record<Provider, string> = { claude: 'claude', chatgpt: 'codex' }
@@ -86,8 +87,16 @@ export class Tool {
     })
     // A failed write means the process died, and its end is reported anyway.
     this.process.stdin.on('error', () => {})
-    this.process.on('error', (error) => this.end(error.message))
-    this.process.on('close', () => this.end(this.errors.trim()))
+    this.process.on('error', (error) => {
+      log(`${toolNames[provider]} doesn’t start. ${errorText(error)}`)
+      this.end(error.message)
+    })
+    this.process.on('close', (code, signal) => {
+      const error = this.errors.trim()
+      // Some commands answer with their code, such as whether somebody is signed in.
+      if (!this.stopped && (signal || (code && error))) log(`${toolNames[provider]} ended with ${signal ?? code}. ${error}`)
+      this.end(error)
+    })
   }
 
   write(message: object) {

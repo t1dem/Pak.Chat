@@ -2,6 +2,7 @@ import { homedir } from 'node:os'
 import { basename } from 'node:path'
 import type { ModelChoice, ToolStep } from '@shared/types'
 import { z } from 'zod'
+import { kindOf, noteUnused, understand } from '../log'
 import { platform } from '../platform'
 import { chatToolStep, type Agent, type AgentInput, type AgentOptions, type Disk, type OnSpent } from './agent'
 import type { CodexServer } from './codex-server'
@@ -105,19 +106,19 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
   const notify = (method: string, params: Record<string, unknown>) => {
     switch (method) {
       case 'turn/started':
-        turn = turnAnswer.safeParse(params).data?.turn.id
+        turn = understand('chatgpt', method, turnAnswer, params)?.turn.id
         counted = { ...counted, turn: turn ?? '' }
         if (isStopping) stopTurn()
         else early.forEach(steer)
         early = []
         break
       case 'item/agentMessage/delta': {
-        const text = delta.safeParse(params).data
+        const text = understand('chatgpt', method, delta, params)
         if (text?.delta) onEvent({ type: 'text', block: text.itemId, delta: text.delta })
         break
       }
       case 'item/reasoning/summaryTextDelta': {
-        const thought = delta.safeParse(params).data
+        const thought = understand('chatgpt', method, delta, params)
         if (thought?.delta) {
           onEvent({ type: 'thought', block: `${thought.itemId}/${thought.summaryIndex ?? 0}`, delta: thought.delta })
         }
@@ -125,7 +126,7 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
       }
       case 'item/started':
       case 'item/completed': {
-        const reported = itemEvent.safeParse(params).data?.item
+        const reported = understand('chatgpt', kindOf(params.item), itemEvent, params)?.item
         if (!reported) break
         const isDone = method === 'item/completed'
         if (reported.type === 'userMessage') {
@@ -142,7 +143,7 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
         break
       }
       case 'thread/tokenUsage/updated': {
-        const spent = spentEvent.safeParse(params).data
+        const spent = understand('chatgpt', method, spentEvent, params)
         // A conversation that is opened again reports its last request once more.
         if (!spent || spent.turnId !== counted.turn || spent.tokenUsage.total.totalTokens === counted.total) break
         counted.total = spent.tokenUsage.total.totalTokens
@@ -151,13 +152,15 @@ export function startCodex(options: AgentOptions, server: CodexServer, onSpent: 
         break
       }
       case 'turn/completed': {
-        const ended = turnEnd.safeParse(params).data?.turn
+        const ended = understand('chatgpt', method, turnEnd, params)?.turn
         if (!ended || !isAnswering) break
         isAnswering = false
         turn = undefined
         if (ended.status === 'failed') onEvent({ type: 'end', state: 'failed', error: ended.error?.message ?? '' })
         else onEvent({ type: 'end', state: ended.status === 'interrupted' ? 'stopped' : 'done', ref: ended.id })
+        break
       }
+      default: noteUnused('chatgpt', method)
     }
   }
 

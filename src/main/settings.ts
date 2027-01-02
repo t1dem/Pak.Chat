@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { settingsSchema, type Settings } from '@shared/types'
+import { errorText, log } from './log'
 
 /** Settings of the whole app, kept in one readable file. */
 export function createSettings(path: string, onChange: (settings: Settings) => void) {
   const read = () => {
     try {
       return settingsSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
-    } catch {
+    } catch (error) {
+      const isFirstStart = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+      if (!isFirstStart) log(`The settings couldn’t be read and start anew. ${errorText(error)}`)
       const id = randomUUID()
       return settingsSchema.parse({ profiles: [{ id, name: 'Personal' }], currentProfile: id })
     }
