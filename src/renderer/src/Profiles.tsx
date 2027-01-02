@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, type LucideIcon, UserRoundPlus } from 'lucid
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { IconPicker, ProfileIcon } from './ProfileIcon'
-import { createProfile, deleteProfile, isHidden, switchProfile, useStore } from './store'
+import { createProfile, deleteProfile, switchProfile, useStore } from './store'
 import { Button, cx, IconButton, messageField, SureButton, surface } from './ui/kit'
 
 /** An icon with the space after it. */
@@ -15,7 +15,6 @@ const arrowWidth = 16
 export function ProfileBar({ children }: { children: ReactNode }) {
   const profiles = useStore((state) => state.settings.profiles)
   const currentId = useStore((state) => state.settings.currentProfile)
-  const hasHiddenNames = useStore(isHidden('profiles'))
   const [isOpen, setOpen] = useState(false)
   const [edited, setEdited] = useState<'new' | Profile['id']>('new')
   const [width, setWidth] = useState(0)
@@ -68,7 +67,7 @@ export function ProfileBar({ children }: { children: ReactNode }) {
                 <IconButton
                   key={profile.id}
                   icon={<ProfileIcon name={profile.icon} />}
-                  label={hasHiddenNames ? 'Profile' : profile.name}
+                  label={profile.name}
                   aria-current={profile.id === currentId || undefined}
                   tabIndex={index < first || index >= first + count ? -1 : undefined}
                   className="focus-visible:-outline-offset-2 aria-[current]:bg-press! aria-[current]:text-text!"

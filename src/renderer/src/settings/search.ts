@@ -21,7 +21,7 @@ const items: Item[] = [
   { page: 'appearance', title: 'Appearance', words: 'look' },
   { page: 'appearance', title: 'Theme', words: 'dark light system mode color' },
   { page: 'appearance', title: 'Size of text and buttons', words: 'zoom font bigger smaller scale' },
-  { page: 'appearance', title: 'Streamer mode', words: 'hide private privacy emails chat titles profile names stream screen' },
+  { page: 'appearance', title: 'Streamer mode', words: 'hide private privacy emails chat titles stream screen' },
   { page: 'shortcuts', title: 'Shortcuts', words: 'keyboard keys hotkeys' },
   ...['New chat', 'Search chats', 'Previous chat', 'Next chat', 'Show or hide the sidebar', 'Settings', 'Send', 'New line', 'Stop the answer', 'Larger', 'Smaller', 'Actual size']
     .map((title): Item => ({ page: 'shortcuts', title, words: 'shortcut key' })),

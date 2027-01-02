@@ -21,7 +21,7 @@ export function Profiles() {
     <>
       <Group>
         {profiles.map((profile) => profile.id === edited ? editor(profile) : (
-          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} /><span className="private-profile">{profile.name}</span></span>}>
+          <Row key={profile.id} name={<span className="flex items-center gap-2.5"><ProfileIcon name={profile.icon} />{profile.name}</span>}>
             <div className="flex items-center gap-1.5">
               {profile.id === currentProfile
                 ? <span className="px-3 text-muted">Current</span>
@@ -37,7 +37,7 @@ export function Profiles() {
   )
 }
 
-const privateNames: Record<PrivateThing, string> = { titles: 'Chat titles', profiles: 'Profile names', emails: 'Emails' }
+const privateNames: Record<PrivateThing, string> = { titles: 'Chat titles', emails: 'Emails' }
 
 function HiddenThings() {
   const hidden = useStore((state) => state.settings.hidden)
