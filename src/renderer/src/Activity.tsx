@@ -1,5 +1,5 @@
-import type { Step } from '@shared/types'
-import { Brain, ChevronRight, CircleAlert, FileText, Globe, History, Images, type LucideIcon, MessagesSquare, SquareTerminal } from 'lucide-react'
+import type { Compaction, Step } from '@shared/types'
+import { Brain, ChevronRight, CircleAlert, FileText, Globe, History, Images, type LucideIcon, MessagesSquare, Minimize2, SquareTerminal } from 'lucide-react'
 import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { domain, SiteIcon } from './Sources'
 import { openChat, useStore } from './store'
@@ -127,6 +127,24 @@ function StepRow({ step, isLive }: { step: Step; isLive: boolean }) {
       if (step.state === 'failed') return <Row icon={CircleAlert} isWarning>Couldn’t read earlier messages</Row>
       return <Row icon={History}>Read earlier messages</Row>
   }
+}
+
+const tokens = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 })
+
+/** Tells why the model may have forgotten details from here on. It stays in view, unlike the steps. */
+export function CompactionRow({ step, isLive, isStopped }: { step: Compaction; isLive: boolean; isStopped: boolean }) {
+  if (isLive && step.state === 'running') return <Row icon={Minimize2} isLive>Compacting context</Row>
+  if (step.state !== 'done') return isStopped
+    ? <Row icon={Minimize2}>Context compaction stopped</Row>
+    : <Row icon={CircleAlert} isWarning>Context compaction failed</Row>
+  const { before, after } = step
+  return (
+    <Row icon={Minimize2}>
+      Context compacted
+      {/* A short conversation can come out longer, and then the sizes would only confuse. */}
+      {before !== undefined && after !== undefined && after < before && <span className="ml-1.5 text-xs tabular-nums">({tokens.format(before)} → {tokens.format(after)} tokens)</span>}
+    </Row>
+  )
 }
 
 /** A chat the model read. Its name leads to it. */

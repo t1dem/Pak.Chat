@@ -1,8 +1,8 @@
 import { Menu } from '@base-ui/react/menu'
-import { type Message as MessageType, messageText, type Part, type Step } from '@shared/types'
+import { type Compaction, type Message as MessageType, messageText, type Part, type Step } from '@shared/types'
 import { ChevronLeft, ChevronRight, Ellipsis, GitBranch, Pencil, RotateCw } from 'lucide-react'
 import { memo, useMemo } from 'react'
-import { Activity } from './Activity'
+import { Activity, CompactionRow } from './Activity'
 import { api } from './api'
 import { Attachments } from './Attachments'
 import { TextWithChats } from './ChatTile'
@@ -13,7 +13,7 @@ import { branch, retry, startEditing, useStore } from './store'
 import { Button, CopyButton, cx, IconButton, MenuItem, MenuPopup } from './ui/kit'
 import { Notice } from './ui/Notice'
 
-type Section = { type: 'text'; text: string } | { type: 'steps'; steps: Step[] }
+type Section = { type: 'text'; text: string } | Compaction | { type: 'steps'; steps: Step[] }
 
 function group(parts: Part[]) {
   const sections: Section[] = []
@@ -21,7 +21,7 @@ function group(parts: Part[]) {
     // ChatGPT sometimes reports a search without saying what it was for or what it found.
     if (part.type === 'search' && part.state === 'done' && !part.query && !part.results.length) continue
     const last = sections.at(-1)
-    if (part.type === 'text') sections.push(part)
+    if (part.type === 'text' || part.type === 'compaction') sections.push(part)
     else if (last?.type === 'steps') last.steps.push(part)
     else sections.push({ type: 'steps', steps: [part] })
   }
@@ -104,11 +104,17 @@ const AssistantContent = ({ message, isLast, isBusy }: { message: MessageType; i
         {sections.map((section, index) =>
           section.type === 'text'
             ? <Markdown key={index} text={section.text} isLive={isLive && section === last} />
-            : <div key={index} data-skip className="select-none"><Activity steps={section.steps} isLive={isLive && section === last} /></div>)}
+            : (
+              <div key={index} data-skip className="select-none">
+                {section.type === 'steps'
+                  ? <Activity steps={section.steps} isLive={isLive && section === last} />
+                  : <CompactionRow step={section} isLive={isLive} isStopped={message.state === 'stopped'} />}
+              </div>
+            ))}
         {/* Steps move on their own. Text needs a sign that more is coming. */}
-        {isLive && last?.type !== 'steps' && (
+        {isLive && last?.type !== 'steps' && !(last?.type === 'compaction' && last.state === 'running') && (
           <div data-skip role="status" aria-label="Generating response" className="flex h-7.5 items-center select-none">
-            <span className="shimmer inline-block">{last ? 'Writing' : 'Thinking'}</span>
+            <span className="shimmer inline-block">{last?.type === 'text' ? 'Writing' : 'Thinking'}</span>
           </div>
         )}
         {message.state === 'stopped' && !message.parts.length && <p data-skip className="text-muted">Response stopped</p>}
