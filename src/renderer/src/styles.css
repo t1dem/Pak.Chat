@@ -159,9 +159,6 @@ aside::view-transition-new(chats) { animation: chats-in 180ms 70ms ease-out both
 @utility private-title {
   :root[data-hidden~='titles'] & { -webkit-text-security: disc; }
 }
-@utility private-profile {
-  :root[data-hidden~='profiles'] & { -webkit-text-security: disc; }
-}
 
 /* Messages away from the screen keep their size but are not drawn. */
 @utility offscreen {
